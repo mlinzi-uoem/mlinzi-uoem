@@ -53,7 +53,7 @@ The full dataset and trained models are stored on the Hugging Face Hub, not in t
 
 ## Getting started
 
-Requires Python 3.11 or later and pip 25.1 or later.
+Requires Python 3.14 or later (we use Python 3.14.10) and pip 25.1 or later.
 
 ```bash
 git clone https://github.com/mlinzi-uoem/mlinzi-uoem.git
