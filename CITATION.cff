@@ -1,0 +1,24 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "MLINZI-UoEm: Detecting sensitive university information before it reaches AI tools"
+type: software
+authors:
+  - family-names: Musyoka
+    given-names: Faith Mueni
+    affiliation: University of Embu
+  - family-names: Kipngetich
+    given-names: Philemon
+    affiliation: University of Embu
+  - family-names: Mburu
+    given-names: Paul
+    affiliation: University of Embu
+repository-code: "https://github.com/mlinzi-uoem/mlinzi-uoem"
+license: Apache-2.0
+version: 0.1.0
+keywords:
+  - privacy
+  - sensitive data detection
+  - redaction
+  - Kiswahili
+  - multilingual NLP
+  - higher education
