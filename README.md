@@ -53,7 +53,7 @@ The full dataset and trained models are stored on the Hugging Face Hub, not in t
 
 ## Getting started
 
-Requires Python 3.11 or later and pip 25.1 or later.
+Requires Python 3.13 or later and pip 25.1 or later. We use Python 3.13 by default because it matches the current Google Colab runtime, where training runs. Python 3.14 also works for local development. Python 3.15 is not supported yet because Microsoft Presidio, used for the baseline, does not support it.
 
 ```bash
 git clone https://github.com/mlinzi-uoem/mlinzi-uoem.git

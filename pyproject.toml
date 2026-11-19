@@ -1,5 +1,5 @@
 [build-system]
-requires = ["hatchling >= 1.26"]
+requires = ["hatchling >= 1.33"]
 build-backend = "hatchling.build"
 
 [project]
@@ -7,7 +7,7 @@ name = "mlinzi"
 version = "0.1.0"
 description = "Detects sensitive university information in English and Kiswahili text before it reaches external AI tools."
 readme = "README.md"
-requires-python = ">=3.11"
+requires-python = ">=3.13"
 license = "Apache-2.0"
 license-files = ["LICENSE", "NOTICE"]
 authors = [
@@ -21,6 +21,8 @@ classifiers = [
   "Intended Audience :: Science/Research",
   "Natural Language :: English",
   "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
   "Topic :: Scientific/Engineering :: Artificial Intelligence",
 ]
 # Runtime dependencies are added as each component is built.
@@ -32,8 +34,8 @@ Issues = "https://github.com/mlinzi-uoem/mlinzi-uoem/issues"
 
 [dependency-groups]
 dev = [
-  "pytest",
-  "ruff",
+  "pytest>=9.2",
+  "ruff>=0.17.5",
 ]
 
 [tool.hatch.build.targets.wheel]
@@ -44,7 +46,7 @@ testpaths = ["tests"]
 
 [tool.ruff]
 line-length = 100
-target-version = "py311"
+target-version = "py313"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP"]
