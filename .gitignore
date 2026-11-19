@@ -242,14 +242,10 @@ data/interim/
 # Model weights and training artifacts live on Hugging Face.
 checkpoints/
 outputs/
-runs/
-wandb/
 *.safetensors
 *.bin
 *.pt
 *.ckpt
-*.onnx
 
 # Gradio
 .gradio/
-flagged/

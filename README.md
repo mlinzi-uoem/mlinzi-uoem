@@ -37,14 +37,9 @@ University staff increasingly use external AI tools for teaching, research and a
 ## Repository layout
 
 ```
-├── app/              Gradio demo (also used for the Hugging Face Space)
-├── baselines/        Presidio and pattern-only baselines
-├── data/
-│   ├── templates/    Templates used to generate synthetic examples
-│   └── seed/         Small hand-checked seed set
-├── docs/             Labeling guide, decision rules, dataset and model cards
+├── data/             Small hand-checked files (the full dataset is on Hugging Face)
+├── docs/             Labeling guide and decision rules
 ├── notebooks/        Thin Colab notebooks for GPU training
-├── results/          Metrics and confusion matrices for each run
 ├── src/mlinzi/       The Python package
 └── tests/
 ```
@@ -83,7 +78,3 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). Everyone taking part is expected to foll
 ## License
 
 Code is licensed under the [Apache License 2.0](LICENSE). See [NOTICE](NOTICE). The license for the dataset and trained models will be stated on their Hugging Face pages when they are released.
-
-## Citation
-
-If you use this work, please cite it using the information in [CITATION.cff](CITATION.cff).

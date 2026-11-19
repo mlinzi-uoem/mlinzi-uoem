@@ -15,21 +15,8 @@ authors = [
   { name = "Philemon Kipngetich" },
   { name = "Paul Mburu" },
 ]
-keywords = ["privacy", "redaction", "kiswahili", "nlp", "higher-education"]
-classifiers = [
-  "Development Status :: 2 - Pre-Alpha",
-  "Intended Audience :: Science/Research",
-  "Natural Language :: English",
-  "Programming Language :: Python :: 3",
-  "Programming Language :: Python :: 3.14",
-  "Topic :: Scientific/Engineering :: Artificial Intelligence",
-]
 # Runtime dependencies are added as each component is built.
 dependencies = []
-
-[project.urls]
-Repository = "https://github.com/mlinzi-uoem/mlinzi-uoem"
-Issues = "https://github.com/mlinzi-uoem/mlinzi-uoem/issues"
 
 [dependency-groups]
 dev = [
