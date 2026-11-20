@@ -12,7 +12,7 @@ MLINZI-UoEm is a research prototype that checks English and Kiswahili text befor
 
 Each decision comes with a short reason, so the user understands why.
 
-> **Status:** early development, private repository. This is a prototype for the AI Research Foundations for Higher Education Capstone Project Hackathon. It is **not** ready for use with real university information.
+> MLINZI-UoEm is a research prototype developed for the AI Research Foundations for Higher Education Capstone Project Hackathon. It is **not** intended for use with real university information.
 
 *Mlinzi* means "guard" in Kiswahili.
 
@@ -28,18 +28,18 @@ University staff increasingly use external AI tools for teaching, research and a
 
 ## Approach
 
-1. **Data:** about 1,200 synthetic examples generated from templates, reviewed by the team, with a separate hand-written test set. No real personal data is used.
-2. **Model:** [AfroXLMR-base](https://huggingface.co/Davlan/afro-xlmr-base) fine-tuned for two tasks: marking sensitive words (token classification) and labeling the whole text (text classification). XLM-R-base is trained as a comparison.
+1. **Data:** about 1,200 synthetic examples generated from templates and checked by hand, plus a separate hand-written test set. No real personal data is used.
+2. **Model:** [AfroXLMR-base](https://huggingface.co/Davlan/afro-xlmr-base), a language model adapted for African languages including Kiswahili, fine-tuned to do two things: mark the sensitive words in a text, and label the text as a whole. XLM-R-base is trained the same way for comparison.
 3. **Patterns:** regular expressions catch fixed-format details such as phone numbers, emails and admission numbers.
 4. **Decision rules:** written rules combine the model and pattern outputs into Allow, Redact or Block. If the model is not confident, the text is blocked rather than allowed. See [docs/decision-rules.md](docs/decision-rules.md).
-5. **Evaluation:** precision, recall and F1 for each decision, leak rate after redaction, and results reported separately for English, Kiswahili and mixed text, compared against Presidio and pattern-only baselines.
+5. **Evaluation:** how often each decision is right (precision, recall and F1), how often sensitive details remain visible after redaction, and how results differ between English, Kiswahili and mixed text. Results are compared with Microsoft Presidio and with the patterns alone.
 
 ## Repository layout
 
 ```
 ├── data/             Small hand-checked files (the full dataset is on Hugging Face)
 ├── docs/             Labeling guide and decision rules
-├── notebooks/        Thin Colab notebooks for GPU training
+├── notebooks/        Google Colab notebooks for GPU training
 ├── src/mlinzi/       The Python package
 └── tests/
 ```
@@ -48,7 +48,7 @@ The full dataset and trained models are stored on the Hugging Face Hub, not in t
 
 ## Getting started
 
-Requires Python 3.14 or later (we use Python 3.14.10) and pip 25.1 or later.
+Requires Python 3.14 or later (tested with Python 3.14.10) and pip 25.1 or later.
 
 ```bash
 git clone https://github.com/mlinzi-uoem/mlinzi-uoem.git

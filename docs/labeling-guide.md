@@ -1,6 +1,6 @@
 # Labeling guide
 
-**Status: draft for team agreement.** Every team member labels the seed set independently using this guide. Disagreements are discussed and the guide is updated before the full dataset is generated.
+This guide explains how examples in the MLINZI-UoEm dataset are labeled.
 
 Each example has two kinds of labels:
 
@@ -42,7 +42,7 @@ The decision (Allow, Redact or Block) is then derived from these labels using th
 - **Block:** a full or partial unreleased paper, marking scheme or answer key; a lecturer pasting their own draft paper for an exam that has not been sat.
 - **Allow:** general teaching requests such as "suggest five questions on photosynthesis", and released past papers ("hard negatives").
 
-Include examples on both sides of this boundary so the model learns where the line is.
+The dataset includes examples on both sides of this boundary so the model learns where the line is.
 
 ## Example format
 
@@ -56,9 +56,11 @@ Examples are stored as JSON Lines, one example per line:
 - `spans` lists the exact text of each sensitive detail and its label. Scripts convert these to character offsets and word-level tags for training.
 - `decision` is derived from the labels and checked by a reviewer.
 
-## Target dataset balance
+## Dataset balance
+
+The dataset aims for the following balance:
 
 - Language: about 45% English, 40% Kiswahili and 15% mixed English and Kiswahili.
 - Decision: about 35% Allow, 40% Redact and 25% Block.
 - Names drawn from many Kenyan communities, plus some international students.
-- Include "hard negatives" (texts that look sensitive but are not) and hard positives (a single admission number in a long paragraph).
+- "Hard negatives" (texts that look sensitive but are not) and "hard positives" (for example, a single admission number in a long paragraph).
