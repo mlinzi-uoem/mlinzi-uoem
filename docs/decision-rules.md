@@ -1,12 +1,10 @@
 # Decision rules
 
-**Status: draft for team agreement.**
-
 These rules turn the model and pattern outputs into one of three decisions. They are applied in order; the first rule that matches decides.
 
 | Order | Condition | Decision |
 |---|---|---|
-| 1 | The model's confidence is below the threshold tuned on the validation set | **Block**, with a note asking the user to check the text |
+| 1 | The model is not confident enough (below a threshold chosen during testing) | **Block**, with a note asking the user to check the text |
 | 2 | The whole-text label is `EXAM_CONTENT` or `CONFIDENTIAL_INTERNAL` | **Block** |
 | 3 | At least one word-level label or pattern match is found | **Redact** |
 | 4 | Nothing sensitive is found | **Allow** |
@@ -29,6 +27,6 @@ The reason shown to the user is built from the categories found, for example:
 
 Allowing text that should have been blocked is the most serious error this tool can make. When the model is unsure, blocking is the safer choice. Over-blocking is tracked as a separate metric so this choice does not hide poor performance.
 
-## Not allowed uses
+## Uses that are not allowed
 
 The prototype must never be used to monitor or report on what individual staff type into AI tools, and its decisions must not be presented as proof that a text is safe.

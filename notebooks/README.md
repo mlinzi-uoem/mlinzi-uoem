@@ -1,6 +1,6 @@
 # Notebooks
 
-Thin Google Colab notebooks for GPU training and evaluation. Each notebook should only:
+Google Colab notebooks for GPU training and evaluation. Each notebook should only:
 
 1. clone this repository and install it,
 2. load a specific dataset version from the Hugging Face Hub,

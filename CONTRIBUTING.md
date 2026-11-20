@@ -1,12 +1,12 @@
 # Contributing to MLINZI-UoEm
 
-Thank you for helping. These rules keep the project safe to open-source and easy to review.
+Thank you for contributing. These rules protect privacy and keep changes easy to review.
 
 ## Ground rules
 
-1. **Never commit real data.** All examples must be synthetic. No real student, staff or institutional records, even "just for testing". If you are unsure whether something is real, do not commit it and ask the team.
+1. **Never commit real data.** All examples must be synthetic. No real student, staff or institutional records, even "just for testing". If you are unsure whether something is real, do not commit it; ask a maintainer first.
 2. **Never commit secrets.** Tokens and passwords go in a local `.env` file (ignored by Git) or in Colab Secrets. Use `.env.example` to document which variables are needed.
-3. **No direct pushes to `main`.** Every change goes through a pull request with at least one approval from another team member.
+3. **No direct pushes to `main`.** Every change goes through a pull request approved by at least one other maintainer.
 4. **Keep large files out of Git.** The full dataset and model weights belong on the Hugging Face Hub.
 
 ## Workflow
