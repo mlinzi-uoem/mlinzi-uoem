@@ -31,7 +31,7 @@ Thank you for contributing. These rules protect privacy and keep changes easy to
 ## Data contributions
 
 - Follow [docs/labeling-guide.md](docs/labeling-guide.md) and [docs/decision-rules.md](docs/decision-rules.md).
-- Kiswahili examples must be checked by a fluent speaker before they are added to a dataset version.
+- Every example is reviewed by another team member before it is added to a dataset version.
 - Do not look at or train on the hand-written test set. It is used only once, for the final evaluation.
 
 ## Experiments
