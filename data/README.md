@@ -1,10 +1,10 @@
 # Data
 
-Only small, hand-checked files are kept in Git:
+This folder contains two small sets of files:
 
-- `templates/`: templates used to generate synthetic examples.
-- `seed/seed.jsonl`: 20 hand-written, labeled examples used to check that the labeling guide is applied consistently.
+- `templates/`: sentence patterns used to generate the synthetic dataset.
+- `seed/seed.jsonl`: 20 examples written and labeled by the team, used to check that everyone applies the labeling guide the same way.
 
-The full generated dataset is versioned on the Hugging Face Hub. The hand-written test set is kept separate and is used only once, for the final evaluation.
+The full generated dataset is stored on the Hugging Face Hub. The hand-written test set is kept separate and is used only once, for the final evaluation.
 
 **All data must be synthetic. Never add real student, staff or institutional records.** See [../docs/labeling-guide.md](../docs/labeling-guide.md).

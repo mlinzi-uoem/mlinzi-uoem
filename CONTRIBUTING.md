@@ -18,7 +18,7 @@ Thank you for contributing. These rules protect privacy and keep changes easy to
    - `docs/` documentation, for example `docs/labeling-guide`
    - `data/` data templates or seed examples, for example `data/exam-templates`
    - `exp/` experiments, for example `exp/xlmr-threshold-sweep`
-3. Make small, focused commits with clear messages in the imperative mood, for example "Add admission number pattern".
+3. Make small, focused commits with clear messages that start with a verb, for example "Add admission number pattern".
 4. Run the checks locally before opening a pull request:
    ```bash
    ruff check .

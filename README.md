@@ -28,7 +28,7 @@ University staff increasingly use external AI tools for teaching, research and a
 
 ## Approach
 
-1. **Data:** about 1,200 synthetic examples generated from templates and checked by hand, plus a separate hand-written test set. No real personal data is used.
+1. **Data:** about 1,200 synthetic examples generated from templates and reviewed by the team, plus a separate hand-written test set. No real personal data is used.
 2. **Model:** [AfroXLMR-base](https://huggingface.co/Davlan/afro-xlmr-base), a language model adapted for African languages including Kiswahili, fine-tuned to do two things: mark the sensitive words in a text, and label the text as a whole. XLM-R-base is trained the same way for comparison.
 3. **Patterns:** regular expressions catch fixed-format details such as phone numbers, emails and admission numbers.
 4. **Decision rules:** written rules combine the model and pattern outputs into Allow, Redact or Block. If the model is not confident, the text is blocked rather than allowed. See [docs/decision-rules.md](docs/decision-rules.md).
@@ -37,7 +37,7 @@ University staff increasingly use external AI tools for teaching, research and a
 ## Repository layout
 
 ```
-├── data/             Small hand-checked files (the full dataset is on Hugging Face)
+├── data/             Templates and seed examples (the full dataset is on Hugging Face)
 ├── docs/             Labeling guide and decision rules
 ├── notebooks/        Google Colab notebooks for GPU training
 ├── src/mlinzi/       The Python package

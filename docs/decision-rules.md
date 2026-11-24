@@ -25,7 +25,7 @@ The reason shown to the user is built from the categories found, for example:
 
 ## Why uncertain text is blocked
 
-Allowing text that should have been blocked is the most serious error this tool can make. When the model is unsure, blocking is the safer choice. Over-blocking is tracked as a separate metric so this choice does not hide poor performance.
+Allowing text that should have been blocked is the most serious error this tool can make. When the model is unsure, blocking is the safer choice. We also measure how often safe text is blocked, so this choice cannot hide a weak model.
 
 ## Uses that are not allowed
 
