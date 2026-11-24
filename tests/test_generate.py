@@ -152,3 +152,26 @@ def test_decisions_below_target_are_reported():
     assert set(decisions_below_target(examples)) == {"Allow", "Block"}
     balanced = [{"decision": d} for d in ["Allow"] * 35 + ["Redact"] * 40 + ["Block"] * 25]
     assert decisions_below_target(balanced) == {}
+
+
+def test_value_formats():
+    import re
+
+    t = make("{STUDENT_NAME} {STUDENT_ID} {PHONE} {EMAIL} {NATIONAL_ID} {COURSE}")
+    for seed in range(100):
+        example = fill_ok(t, seed)
+        values = dict((label, value) for value, label in example["spans"])
+        assert re.fullmatch(r"B\d{3}/\d{5}/20\d{2}|STU-\d{4}", values["STUDENT_ID"])
+        digits = re.sub(r"\D", "", values["PHONE"])
+        assert re.fullmatch(r"0(7\d|1\d\d)\d+|254(7\d|1\d\d)\d+", digits)
+        assert len(digits) in (10, 12)
+        assert re.fullmatch(r"\d{8}", values["NATIONAL_ID"])
+        assert "@" in values["EMAIL"]
+
+
+@pytest.mark.parametrize("phrase", ["out of 30", "kati ya 30"])
+def test_grade_respects_a_written_maximum(phrase):
+    t = make(f"CAT ya {{STUDENT_NAME}} ni {{GRADE}} {phrase}.")
+    for seed in range(50):
+        grade = int(next(v for v, label in fill_ok(t, seed)["spans"] if label == "GRADE"))
+        assert 0 <= grade <= 30

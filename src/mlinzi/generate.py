@@ -45,6 +45,8 @@ LANGUAGE_SHARE = {"en": 0.45, "sw": 0.40, "mixed": 0.15}
 DECISION_SHARE = {"Allow": 0.35, "Redact": 0.40, "Block": 0.25}
 
 PLACEHOLDER = re.compile(r"\{([A-Z_]+?)(?:_(\d+))?\}")
+#: A maximum written right after a grade, as in "{GRADE} out of 30" or "{GRADE} kati ya 30".
+FIXED_MAX = re.compile(r"\{GRADE(?:_\d+)?\}\s*(?:out of|kati ya|/)\s*(\d+)")
 MAX_ATTEMPTS = 20
 
 
@@ -109,11 +111,14 @@ def load_values(directory: Path = TEMPLATES_DIR) -> dict:
 class Filler:
     """Makes fictional values, keeping one value per placeholder key."""
 
-    def __init__(self, values: dict, rng: random.Random, lang: str, has_max: bool) -> None:
+    def __init__(
+        self, values: dict, rng: random.Random, lang: str, has_max: bool, fixed_max: int | None
+    ) -> None:
         self.values = values
         self.rng = rng
         self.lang = lang
         self.has_max = has_max
+        self.fixed_max = fixed_max
         self.chosen: dict[str, str] = {}
 
     def value(self, name: str, key: str) -> str:
@@ -132,17 +137,29 @@ class Filler:
             case "STUDENT_NAME" | "STAFF_NAME":
                 return f"{r.choice(v['first_names'])} {r.choice(v['last_names'])}"
             case "STUDENT_ID":
+                # Mostly the University of Embu style, such as B135/12345/2023.
+                if r.random() < 0.75:
+                    return (
+                        f"B{r.randint(100, 999)}/{r.randint(10000, 99999)}/{r.randint(2019, 2026)}"
+                    )
                 return f"STU-{r.randint(1, 9999):04d}"
             case "PHONE":
-                digits = f"7{r.randint(0, 99_999_999):08d}"
+                prefix = r.choice(v["mobile_prefixes"])
+                rest = "".join(str(r.randint(0, 9)) for _ in range(10 - len(prefix)))
+                number = prefix + rest  # 10 digits, starting with 0
                 return r.choice(
                     [
-                        f"0{digits[:3]} {digits[3:6]} {digits[6:]}",
-                        f"0{digits}",
-                        f"+254 {digits[:3]} {digits[3:6]} {digits[6:]}",
+                        f"{number[:4]} {number[4:7]} {number[7:]}",
+                        number,
+                        f"+254 {number[1:4]} {number[4:7]} {number[7:]}",
+                        f"254{number[1:]}",
                     ]
                 )
             case "EMAIL":
+                student_id = self.chosen.get("STUDENT_ID", "")
+                if student_id.count("/") == 2 and r.random() < 0.5:
+                    # Student addresses use the middle part of the registration number.
+                    return f"{student_id.split('/')[1]}@{v['student_email_domain']}"
                 person = self.chosen.get("STUDENT_NAME") or self.chosen.get("STAFF_NAME")
                 if person is None:
                     person = f"{r.choice(v['first_names'])} {r.choice(v['last_names'])}"
@@ -152,12 +169,19 @@ class Filler:
             case "NATIONAL_ID":
                 return str(r.randint(10_000_000, 39_999_999))
             case "GRADE":
-                top = int(self.value("MAX_MARKS", "MAX_MARKS")) if self.has_max else 100
+                if self.fixed_max is not None:
+                    top = self.fixed_max
+                elif self.has_max:
+                    top = int(self.value("MAX_MARKS", "MAX_MARKS"))
+                else:
+                    top = 100
                 return str(r.randint(0, top))
             case "MAX_MARKS":
                 return str(r.choice(v["max_marks"]))
             case "COURSE":
-                return r.choice(v["course_codes"])
+                code = r.choice(v["course_codes"])
+                # Codes are written both as "CSC211" and "CSC 211".
+                return f"{code[:3]} {code[3:]}" if r.random() < 0.3 else code
             case "TITLE":
                 return r.choice(v["titles"][self.lang])
         raise ValueError(f"Unknown placeholder {{{name}}}")
@@ -171,7 +195,8 @@ def count_word(value: str, text: str) -> int:
 def fill(template: Template, values: dict, rng: random.Random) -> dict | None:
     """Fill one template. Returns None if a sensitive value would be ambiguous."""
     has_max = any(name == "MAX_MARKS" for name, _ in template.placeholders)
-    filler = Filler(values, rng, template.lang, has_max)
+    fixed = FIXED_MAX.search(template.text)
+    filler = Filler(values, rng, template.lang, has_max, int(fixed.group(1)) if fixed else None)
     # Fill MAX_MARKS first so a grade never exceeds it.
     if has_max:
         filler.value("MAX_MARKS", "MAX_MARKS")

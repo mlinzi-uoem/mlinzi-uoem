@@ -51,14 +51,37 @@ last_names = [
   "Okafor", "Moyo", "Mensah", "Uwimana", "Nabirye",
 ]
 
+# Unit codes in the University of Embu style: three letters and three digits,
+# where the first digit is the year of study and the second is the semester.
+# These are public codes from published course structures and timetables.
 course_codes = [
-  "COSC 210", "COSC 324", "SMAT 111", "SMAT 241", "BIOL 202", "CHEM 115",
-  "EDUC 301", "ECON 220", "AGRI 210", "COMM 105", "STAT 230", "PHYS 121",
+  # Computer science and information technology
+  "CSC111", "CSC112", "CSC122", "CSC211", "CSC215", "CSC224", "CSC225",
+  "CSC311", "CSC323", "CSC325", "CSC416",
+  # Common university courses
+  "CCS001", "CCS009", "CCS102",
+  # Education
+  "EFD101", "EPS102",
+  # Sciences and mathematics
+  "SMA104", "SCH102", "SPH102", "SBT101",
+  # Humanities and business
+  "HKS102", "HEL103", "HGE102", "TBS102",
 ]
 
-max_marks = [20, 30, 40, 50, 60, 70, 100]
+# Continuous assessment tests are commonly out of 30 and exams out of 70,
+# so these appear more often.
+max_marks = [30, 30, 30, 70, 70, 100, 100, 20, 40, 50, 60]
 
-email_domains = ["example.ac.ke", "students.example.ac.ke", "example.com"]
+email_domains = ["example.ac.ke", "example.com"]
+
+# Student email addresses use the middle part of the registration number.
+student_email_domain = "students.example.ac.ke"
+
+# Mobile prefixes in use in Kenya: 07xx, and the newer 01xx series.
+mobile_prefixes = [
+  "070", "071", "072", "074", "075", "076", "077", "078", "079",
+  "0110", "0111", "0118", "0119", "0140", "0141", "0142", "0143", "0180", "0181", "0182",
+]
 
 [titles]
 en = ["Dr", "Prof.", "Mr", "Ms"]
