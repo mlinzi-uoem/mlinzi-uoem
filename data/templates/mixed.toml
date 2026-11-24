@@ -1,0 +1,11 @@
+# Mixed English and Kiswahili templates. See README.md for the format.
+
+[[templates]]
+id = "mixed-marks-01"
+doc_label = "NONE"
+text = "Please niandikie email fupi kwa {STUDENT_NAME} umwambie CAT marks zake za {COURSE} ni {GRADE} out of {MAX_MARKS}."
+
+[[templates]]
+id = "mixed-teaching-01"
+doc_label = "NONE"
+text = "Nisaidie ku-summarize notes hizi za {COURSE} kwa students wa first year."

@@ -1,0 +1,16 @@
+# Kiswahili templates. See README.md for the format.
+
+[[templates]]
+id = "sw-marks-01"
+doc_label = "NONE"
+text = "Tafadhali mwandikie {STUDENT_NAME}, nambari ya usajili {STUDENT_ID}, kumjulisha kuwa alama yake ya CAT katika {COURSE} ni {GRADE} kati ya {MAX_MARKS}."
+
+[[templates]]
+id = "sw-teaching-01"
+doc_label = "NONE"
+text = "Eleza kwa ufupi tofauti kati ya mtandao wa LAN na WAN kwa wanafunzi wa mwaka wa kwanza."
+
+[[templates]]
+id = "sw-exam-01"
+doc_label = "EXAM_CONTENT"
+text = "Huu ni mtihani wa mwisho wa {COURSE} ambao wanafunzi bado hawajaufanya. Boresha swali hili kabla ya kuchapishwa: Eleza aina tatu za funguo katika hifadhidata [alama 6]."
