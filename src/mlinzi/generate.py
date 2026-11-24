@@ -137,11 +137,10 @@ class Filler:
             case "STUDENT_NAME" | "STAFF_NAME":
                 return f"{r.choice(v['first_names'])} {r.choice(v['last_names'])}"
             case "STUDENT_ID":
-                # Mostly the University of Embu style, such as B135/12345/2023.
-                if r.random() < 0.75:
-                    return (
-                        f"B{r.randint(100, 999)}/{r.randint(10000, 99999)}/{r.randint(2019, 2026)}"
-                    )
+                # Mostly the University of Embu style: programme/serial/year.
+                if r.random() < 0.9:
+                    programme = r.choice(v["programme_codes"])
+                    return f"{programme}/{r.randint(10000, 99999)}/{r.randint(2019, 2026)}"
                 return f"STU-{r.randint(1, 9999):04d}"
             case "PHONE":
                 prefix = r.choice(v["mobile_prefixes"])
@@ -167,7 +166,11 @@ class Filler:
                 local = r.choice([f"{first}.{last}", f"{first[0]}.{last}", f"{first}{last[0]}"])
                 return f"{local}@{r.choice(v['email_domains'])}"
             case "NATIONAL_ID":
-                return str(r.randint(10_000_000, 39_999_999))
+                # Second-generation ID numbers have 8 digits; the Maisha Namba
+                # issued to newly registered people has 9.
+                if r.random() < 0.7:
+                    return str(r.randint(10_000_000, 49_999_999))
+                return str(r.randint(100_000_000, 999_999_999))
             case "GRADE":
                 if self.fixed_max is not None:
                     top = self.fixed_max
@@ -180,8 +183,8 @@ class Filler:
                 return str(r.choice(v["max_marks"]))
             case "COURSE":
                 code = r.choice(v["course_codes"])
-                # Codes are written both as "CSC211" and "CSC 211".
-                return f"{code[:3]} {code[3:]}" if r.random() < 0.3 else code
+                # Usually written "CSC 211"; sometimes without the space.
+                return code.replace(" ", "") if r.random() < 0.2 else code
             case "TITLE":
                 return r.choice(v["titles"][self.lang])
         raise ValueError(f"Unknown placeholder {{{name}}}")

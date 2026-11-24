@@ -157,16 +157,17 @@ def test_decisions_below_target_are_reported():
 def test_value_formats():
     import re
 
-    t = make("{STUDENT_NAME} {STUDENT_ID} {PHONE} {EMAIL} {NATIONAL_ID} {COURSE}")
+    t = make("{STUDENT_NAME} {STUDENT_ID} {PHONE} {EMAIL} {NATIONAL_ID} for {COURSE}.")
     for seed in range(100):
         example = fill_ok(t, seed)
         values = dict((label, value) for value, label in example["spans"])
-        assert re.fullmatch(r"B\d{3}/\d{5}/20\d{2}|STU-\d{4}", values["STUDENT_ID"])
+        assert re.fullmatch(r"[A-Z]\d{3}/\d{5}/20\d{2}|STU-\d{4}", values["STUDENT_ID"])
         digits = re.sub(r"\D", "", values["PHONE"])
         assert re.fullmatch(r"0(7\d|1\d\d)\d+|254(7\d|1\d\d)\d+", digits)
         assert len(digits) in (10, 12)
-        assert re.fullmatch(r"\d{8}", values["NATIONAL_ID"])
+        assert re.fullmatch(r"\d{8,9}", values["NATIONAL_ID"])
         assert "@" in values["EMAIL"]
+        assert re.search(r"for [A-Z]{3} ?\d{3}\.$", example["text"])
 
 
 @pytest.mark.parametrize("phrase", ["out of 30", "kati ya 30"])

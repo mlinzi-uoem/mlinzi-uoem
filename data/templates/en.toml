@@ -23,4 +23,4 @@ text = "The class average for {COURSE} this semester was 62 out of 100. Suggest 
 [[templates]]
 id = "en-exam-01"
 doc_label = "EXAM_CONTENT"
-text = "This is the final exam for CSC223 Operating Systems, which students sit next month. Improve the wording of Question 1: Explain the difference between a process and a thread [6 marks]."
+text = "This is the final exam for CSC 223 Operating Systems, which students sit next month. Improve the wording of Question 1: Explain the difference between a process and a thread [6 marks]."

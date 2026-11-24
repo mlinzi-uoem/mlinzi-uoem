@@ -15,7 +15,7 @@ The decision (Allow, Redact or Block) is then derived from these labels using th
 |---|---|---|
 | `STUDENT_NAME` | Name of a student | "Grace Achieng" |
 | `STAFF_NAME` | Name of a staff member, when the text is about that person | "Dr Kamau" in a disciplinary note |
-| `STUDENT_ID` | Admission or registration numbers | "B135/12345/2023" or "STU-0457" |
+| `STUDENT_ID` | Admission or registration numbers | "B141/12345/2024" or "STU-0457" |
 | `PHONE` | Phone numbers | "0712 345 678" |
 | `EMAIL` | Email addresses | "g.achieng@example.ac.ke" |
 | `NATIONAL_ID` | National ID or passport numbers | "ID 12345678" |
