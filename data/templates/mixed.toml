@@ -3,7 +3,7 @@
 [[templates]]
 id = "mixed-marks-01"
 doc_label = "NONE"
-text = "Please niandikie email fupi kwa {STUDENT_NAME} umwambie CAT marks zake za {COURSE} ni {GRADE} out of {MAX_MARKS}."
+text = "Please niandikie email fupi kwa {STUDENT_NAME} umwambie CAT marks zake za {COURSE} ni {GRADE} out of 30."
 
 [[templates]]
 id = "mixed-teaching-01"

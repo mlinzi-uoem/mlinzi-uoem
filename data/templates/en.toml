@@ -3,7 +3,7 @@
 [[templates]]
 id = "en-marks-01"
 doc_label = "NONE"
-text = "Draft an email to {STUDENT_NAME}, admission number {STUDENT_ID}, telling them that their CAT score for {COURSE} is {GRADE} out of {MAX_MARKS}."
+text = "Draft an email to {STUDENT_NAME}, admission number {STUDENT_ID}, telling them that their CAT score for {COURSE} is {GRADE} out of 30."
 
 [[templates]]
 id = "en-contact-01"
@@ -23,4 +23,4 @@ text = "The class average for {COURSE} this semester was 62 out of 100. Suggest 
 [[templates]]
 id = "en-exam-01"
 doc_label = "EXAM_CONTENT"
-text = "This is the final exam for {COURSE}, which students sit next month. Improve the wording of Question 1: Explain the difference between a process and a thread [6 marks]."
+text = "This is the final exam for CSC 223 Operating Systems, which students sit next month. Improve the wording of Question 1: Explain the difference between a process and a thread [6 marks]."

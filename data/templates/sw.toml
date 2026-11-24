@@ -3,7 +3,7 @@
 [[templates]]
 id = "sw-marks-01"
 doc_label = "NONE"
-text = "Tafadhali mwandikie {STUDENT_NAME}, nambari ya usajili {STUDENT_ID}, kumjulisha kuwa alama yake ya CAT katika {COURSE} ni {GRADE} kati ya {MAX_MARKS}."
+text = "Tafadhali mwandikie {STUDENT_NAME}, nambari ya usajili {STUDENT_ID}, kumjulisha kuwa alama yake ya CAT katika {COURSE} ni {GRADE} kati ya 30."
 
 [[templates]]
 id = "sw-teaching-01"
@@ -13,4 +13,4 @@ text = "Eleza kwa ufupi tofauti kati ya mtandao wa LAN na WAN kwa wanafunzi wa m
 [[templates]]
 id = "sw-exam-01"
 doc_label = "EXAM_CONTENT"
-text = "Huu ni mtihani wa mwisho wa {COURSE} ambao wanafunzi bado hawajaufanya. Boresha swali hili kabla ya kuchapishwa: Eleza aina tatu za funguo katika hifadhidata [alama 6]."
+text = "Huu ni mtihani wa mwisho wa CSC 122 Database Systems ambao wanafunzi bado hawajaufanya. Boresha swali hili kabla ya kuchapishwa: Eleza aina tatu za funguo katika hifadhidata [alama 6]."

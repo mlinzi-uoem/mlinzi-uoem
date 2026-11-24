@@ -8,6 +8,8 @@ There is one file per language:
 - `sw.toml`: Kiswahili
 - `mixed.toml`: English and Kiswahili mixed in one text
 
+The fictional names, course codes and other values used to fill the placeholders are in `values.toml`.
+
 ## Writing a template
 
 Each template is a `[[templates]]` entry:
@@ -16,7 +18,7 @@ Each template is a `[[templates]]` entry:
 [[templates]]
 id = "en-marks-01"
 doc_label = "NONE"
-text = "Draft an email to {STUDENT_NAME}, admission number {STUDENT_ID}, telling them that their CAT score for {COURSE} is {GRADE} out of {MAX_MARKS}."
+text = "Draft an email to {STUDENT_NAME}, admission number {STUDENT_ID}, telling them that their CAT score for {COURSE} is {GRADE} out of 30."
 ```
 
 - `id`: unique name. Start with the file's language (`en`, `sw` or `mixed`), then a short topic and a number.
@@ -33,19 +35,23 @@ Sensitive placeholders are recorded as spans. Their names match the word-level l
 |---|---|
 | `{STUDENT_NAME}` | A fictional student name |
 | `{STAFF_NAME}` | A fictional staff name, without a title |
-| `{STUDENT_ID}` | A fictional admission number, such as `STU-0457` |
-| `{PHONE}` | A fictional phone number |
+| `{STUDENT_ID}` | A fictional admission number, mostly in the University of Embu style such as `B141/12345/2024`, sometimes like `STU-0457` |
+| `{PHONE}` | A fictional Kenyan mobile number starting with 07 or 01, in several common formats |
 | `{EMAIL}` | A fictional email address on an `example` domain |
-| `{NATIONAL_ID}` | A fictional national ID number |
-| `{GRADE}` | A score from 0 to `{MAX_MARKS}`, or from 0 to 100 if the template has no `{MAX_MARKS}` |
+| `{NATIONAL_ID}` | A fictional national ID number: 8 digits, or 9 digits like the newer Maisha Namba |
+| `{GRADE}` | A score no higher than the maximum: the number written after it ("out of 30", "kati ya 30"), or `{MAX_MARKS}`, or 100 |
 
 Other placeholders add variety and are not recorded as spans:
 
 | Placeholder | Filled with |
 |---|---|
-| `{COURSE}` | A course code, such as `COSC 210` |
-| `{MAX_MARKS}` | The maximum score, such as `30` or `100` |
+| `{COURSE}` | A University of Embu unit code, such as `CSC 211` |
+| `{MAX_MARKS}` | The maximum score, such as `30`, `70` or `100` |
 | `{TITLE}` | A title in the template's language, such as `Dr` or `Bw.` |
+
+Write the maximum directly when the context fixes it, for example "CAT score ... {GRADE} out of 30", since CATs are usually out of 30. Use `{MAX_MARKS}` only when any maximum would make sense.
+
+`{COURSE}` picks a unit from any subject. If the text is about a specific subject, such as a question on operating systems, write a matching unit code directly instead, for example `CSC 223 Operating Systems`.
 
 To refer to two different people of the same kind, add a number: `{STUDENT_NAME}` and `{STUDENT_NAME_2}` are different students. Using the same placeholder twice refers to the same person.
 
@@ -59,3 +65,13 @@ To refer to two different people of the same kind, add a number: `{STUDENT_NAME}
 - It includes hard cases: texts that look sensitive but are not (a class average, a released past paper, a public figure), and texts with a single detail hidden in a long paragraph.
 - Every template is reviewed by another team member before it is merged.
 - It never contains real names, numbers or documents.
+
+## Generating examples
+
+From the repository root:
+
+```bash
+python -m mlinzi.generate --count 600 --seed 42 --out data/generated/v0.1.jsonl
+```
+
+The same seed always produces the same examples. Generated files are not committed; dataset versions are uploaded to the Hugging Face Hub. Each example also records the `template_id` it came from, so examples from the same template can be kept in the same split.

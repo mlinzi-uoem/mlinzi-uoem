@@ -1,0 +1,95 @@
+# Values used to fill template placeholders. See README.md.
+# All values are fictional. Names are combined at random, so no full name
+# refers to a real person.
+
+first_names = [
+  # Common across Kenya
+  "Grace", "Brian", "Mercy", "Kevin", "Sharon", "Dennis", "Esther", "Collins",
+  "Joy", "Victor", "Ruth", "Ian", "Diana", "Elvis", "Lydia", "Moses",
+  # Kikuyu, Embu and Meru
+  "Wanjiku", "Kamau", "Wambui", "Njoroge", "Wanja", "Kirimi", "Gacheri", "Mugambi",
+  # Luo
+  "Achieng", "Otieno", "Akinyi", "Odhiambo", "Awino", "Ochieng",
+  # Luhya
+  "Nafula", "Wafula", "Nekesa", "Barasa",
+  # Kalenjin
+  "Chebet", "Kiprotich", "Jepkosgei", "Kipkemboi", "Cherono",
+  # Kamba
+  "Mwende", "Mutua", "Ndinda", "Kioko",
+  # Kisii
+  "Moraa", "Nyaboke", "Kerubo", "Ongeri",
+  # Coast
+  "Mwanaisha", "Kazungu", "Kahindi", "Rehema",
+  # Somali and other Muslim names
+  "Amina", "Abdi", "Fatuma", "Hassan", "Ibrahim",
+  # Maasai, Samburu and Turkana
+  "Naserian", "Lemayian", "Nashipai", "Ekiru", "Akai",
+  # International students
+  "Chinedu", "Nakato", "Tendai", "Kwame", "Aline",
+]
+
+last_names = [
+  # Kikuyu, Embu and Meru
+  "Wanjiru", "Kariuki", "Njeri", "Mwangi", "Gitonga", "Njeru", "Mbaabu", "Kinyua",
+  # Luo
+  "Onyango", "Ouma", "Adhiambo", "Okoth", "Owino",
+  # Luhya
+  "Wekesa", "Wanyama", "Simiyu", "Makokha",
+  # Kalenjin
+  "Rotich", "Kiplagat", "Chepkoech", "Langat", "Koech",
+  # Kamba
+  "Mutiso", "Kilonzo", "Nzioka", "Wambua",
+  # Kisii
+  "Nyakundi", "Obure", "Mogaka",
+  # Coast
+  "Baya", "Chengo", "Mwakio",
+  # Somali and other Muslim names
+  "Hussein", "Mohamed", "Omar",
+  # Maasai, Samburu and Turkana
+  "Sankale", "Lekishon", "Lokwang", "Ewoi",
+  # International students
+  "Okafor", "Moyo", "Mensah", "Uwimana", "Nabirye",
+]
+
+# University of Embu unit codes: three letters, a space and three digits, where
+# the first digit is the year of study and the second is the semester. These are
+# public codes from published course structures and timetables.
+course_codes = [
+  # Computer science and information technology
+  "CSC 111", "CSC 112", "CSC 122", "CSC 211", "CSC 215", "CSC 224", "CSC 225",
+  "CSC 311", "CSC 323", "CSC 325", "CSC 416",
+  # Common university courses
+  "CCS 001", "CCS 009", "CCS 102",
+  # Education
+  "EFD 101", "EPS 102",
+  # Sciences and mathematics
+  "SMA 104", "SCH 102", "SPH 102", "SBT 101",
+  # Humanities and business
+  "HKS 102", "HEL 103", "HGE 102", "TBS 102",
+]
+
+# Programme codes that begin University of Embu admission numbers, as in
+# B141/31625/2024 (B141: BSc Information Technology; E220: BEd Science;
+# E221: BEd Arts). The rest of the number is a five-digit serial and the year.
+programme_codes = ["A101", "B135", "B141", "E220", "E221"]
+
+# Continuous assessment tests are commonly out of 30 and exams out of 70,
+# so these appear more often.
+max_marks = [30, 30, 30, 70, 70, 100, 100, 20, 40, 50, 60]
+
+email_domains = ["example.ac.ke", "example.com"]
+
+# Student email addresses use the middle part of the admission number,
+# as in 31625@student.<university domain>.
+student_email_domain = "student.example.ac.ke"
+
+# Mobile prefixes in use in Kenya: 07xx, and the newer 01xx series.
+mobile_prefixes = [
+  "070", "071", "072", "074", "075", "076", "077", "078", "079",
+  "0110", "0111", "0118", "0119", "0140", "0141", "0142", "0143", "0180", "0181", "0182",
+]
+
+[titles]
+en = ["Dr", "Prof.", "Mr", "Ms"]
+sw = ["Dkt.", "Prof.", "Bw.", "Bi."]
+mixed = ["Dr", "Prof.", "Bw.", "Bi."]
