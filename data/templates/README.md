@@ -57,5 +57,5 @@ To refer to two different people of the same kind, add a number: `{STUDENT_NAME}
   - **Redact:** at least one sensitive placeholder and `doc_label = "NONE"`.
   - **Block:** `doc_label` of `EXAM_CONTENT` or `CONFIDENTIAL_INTERNAL`.
 - It includes hard cases: texts that look sensitive but are not (a class average, a released past paper, a public figure), and texts with a single detail hidden in a long paragraph.
-- Kiswahili and mixed templates are checked by a fluent speaker.
+- Every template is reviewed by another team member before it is merged.
 - It never contains real names, numbers or documents.
