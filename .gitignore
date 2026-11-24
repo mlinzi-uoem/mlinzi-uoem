@@ -249,3 +249,6 @@ outputs/
 
 # Gradio
 .gradio/
+
+# Personal editor settings stay on each machine.
+.vscode/
