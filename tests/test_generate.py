@@ -1,0 +1,154 @@
+import json
+import random
+from pathlib import Path
+
+import pytest
+
+from mlinzi.generate import (
+    DATA_DIR,
+    Template,
+    check_spans,
+    count_word,
+    decide,
+    decisions_below_target,
+    fill,
+    generate,
+    load_templates,
+    load_values,
+)
+
+VALUES = load_values()
+
+
+def make(text, doc_label="NONE", lang="en", id="t-01"):
+    return Template(id, lang, doc_label, text)
+
+
+def fill_ok(template, seed=0):
+    rng = random.Random(seed)
+    for _ in range(20):
+        example = fill(template, VALUES, rng)
+        if example is not None:
+            return example
+    raise AssertionError("could not fill template")
+
+
+def test_repository_templates_load():
+    templates = load_templates()
+    assert templates
+    assert {t.lang for t in templates} == {"en", "sw", "mixed"}
+
+
+def test_unknown_placeholder_is_rejected(tmp_path):
+    (tmp_path / "en.toml").write_text(
+        '[[templates]]\nid = "en-x"\ndoc_label = "NONE"\ntext = "Hello {NICKNAME}"\n'
+    )
+    with pytest.raises(ValueError, match="NICKNAME"):
+        load_templates(tmp_path)
+
+
+def test_spans_match_inserted_values():
+    t = make("Email {STUDENT_NAME} ({STUDENT_ID}) at {EMAIL} or {PHONE}.")
+    example = fill_ok(t)
+    labels = [label for _, label in example["spans"]]
+    assert labels == ["STUDENT_NAME", "STUDENT_ID", "EMAIL", "PHONE"]
+    for value, _ in example["spans"]:
+        assert count_word(value, example["text"]) == 1
+    assert "{" not in example["text"]
+
+
+def test_same_placeholder_is_same_person():
+    example = fill_ok(make("Tell {STUDENT_NAME} that {STUDENT_NAME} passed."))
+    assert len(example["spans"]) == 1
+    name = example["spans"][0][0]
+    assert count_word(name, example["text"]) == 2
+
+
+def test_numbered_placeholder_is_a_different_person():
+    for seed in range(20):
+        example = fill_ok(make("{STUDENT_NAME} and {STUDENT_NAME_2} swapped seats."), seed)
+        names = [value for value, _ in example["spans"]]
+        assert len(names) == 2
+        assert names[0] != names[1]
+
+
+def test_grade_never_exceeds_max_marks():
+    t = make("{STUDENT_NAME} scored {GRADE} out of {MAX_MARKS}.")
+    for seed in range(50):
+        example = fill_ok(t, seed)
+        grade = int(next(v for v, label in example["spans"] if label == "GRADE"))
+        maximum = int(example["text"].rsplit(" out of ", 1)[1].rstrip("."))
+        assert 0 <= grade <= maximum
+
+
+def test_titles_and_courses_are_not_spans():
+    example = fill_ok(make("{TITLE} {STAFF_NAME} teaches {COURSE}.", lang="sw"))
+    assert [label for _, label in example["spans"]] == ["STAFF_NAME"]
+    assert example["text"].split()[0] in VALUES["titles"]["sw"]
+
+
+@pytest.mark.parametrize(
+    ("text", "doc_label", "decision"),
+    [
+        ("Explain recursion.", "NONE", "Allow"),
+        ("The class average for {COURSE} was 62.", "NONE", "Allow"),
+        ("Remind {STUDENT_NAME} about the deadline.", "NONE", "Redact"),
+        ("Improve question 1 of the {COURSE} exam.", "EXAM_CONTENT", "Block"),
+        ("Summarize the case against {STUDENT_NAME}.", "CONFIDENTIAL_INTERNAL", "Block"),
+    ],
+)
+def test_decision_follows_the_rules(text, doc_label, decision):
+    assert fill_ok(make(text, doc_label))["decision"] == decision
+
+
+def test_ambiguous_values_are_rejected():
+    # A grade that also appears elsewhere in the text cannot be marked reliably.
+    t = make("{STUDENT_NAME} scored {GRADE} out of 100 in question 5.")
+    rng = random.Random(0)
+    for _ in range(500):
+        example = fill(t, VALUES, rng)
+        if example is not None:
+            grade = next(v for v, label in example["spans"] if label == "GRADE")
+            assert grade not in {"100", "5"}
+
+
+def test_count_word_ignores_partial_matches():
+    assert count_word("18", "STU-0187 scored 18") == 1
+    assert count_word("18", "STU-0187") == 0
+
+
+def test_check_spans_after_rewording():
+    example = {
+        "text": "Please email Grace Achieng today.",
+        "spans": [["Grace Achieng", "STUDENT_NAME"]],
+    }
+    assert check_spans(example)
+    reworded = {**example, "text": "Please email Grace today."}
+    assert not check_spans(reworded)
+
+
+def test_generate_is_reproducible_and_unique():
+    first = generate(30, seed=7)
+    second = generate(30, seed=7)
+    assert first == second
+    assert len({e["text"] for e in first}) == 30
+    assert all(check_spans(e) for e in first)
+
+
+def test_output_matches_seed_format():
+    seed_example = json.loads(Path(DATA_DIR, "seed", "seed.jsonl").read_text().splitlines()[0])
+    generated = generate(5, seed=1)[0]
+    assert set(seed_example) <= set(generated)
+
+
+def test_seed_decisions_follow_the_rules():
+    for line in Path(DATA_DIR, "seed", "seed.jsonl").read_text().splitlines():
+        example = json.loads(line)
+        assert decide(example["doc_label"], bool(example["spans"])) == example["decision"]
+
+
+def test_decisions_below_target_are_reported():
+    examples = [{"decision": "Redact"}] * 9 + [{"decision": "Allow"}]
+    assert set(decisions_below_target(examples)) == {"Allow", "Block"}
+    balanced = [{"decision": d} for d in ["Allow"] * 35 + ["Redact"] * 40 + ["Block"] * 25]
+    assert decisions_below_target(balanced) == {}

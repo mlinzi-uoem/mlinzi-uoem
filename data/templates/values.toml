@@ -1,0 +1,66 @@
+# Values used to fill template placeholders. See README.md.
+# All values are fictional. Names are combined at random, so no full name
+# refers to a real person.
+
+first_names = [
+  # Common across Kenya
+  "Grace", "Brian", "Mercy", "Kevin", "Sharon", "Dennis", "Esther", "Collins",
+  "Joy", "Victor", "Ruth", "Ian", "Diana", "Elvis", "Lydia", "Moses",
+  # Kikuyu, Embu and Meru
+  "Wanjiku", "Kamau", "Wambui", "Njoroge", "Wanja", "Kirimi", "Gacheri", "Mugambi",
+  # Luo
+  "Achieng", "Otieno", "Akinyi", "Odhiambo", "Awino", "Ochieng",
+  # Luhya
+  "Nafula", "Wafula", "Nekesa", "Barasa",
+  # Kalenjin
+  "Chebet", "Kiprotich", "Jepkosgei", "Kipkemboi", "Cherono",
+  # Kamba
+  "Mwende", "Mutua", "Ndinda", "Kioko",
+  # Kisii
+  "Moraa", "Nyaboke", "Kerubo", "Ongeri",
+  # Coast
+  "Mwanaisha", "Kazungu", "Kahindi", "Rehema",
+  # Somali and other Muslim names
+  "Amina", "Abdi", "Fatuma", "Hassan", "Ibrahim",
+  # Maasai, Samburu and Turkana
+  "Naserian", "Lemayian", "Nashipai", "Ekiru", "Akai",
+  # International students
+  "Chinedu", "Nakato", "Tendai", "Kwame", "Aline",
+]
+
+last_names = [
+  # Kikuyu, Embu and Meru
+  "Wanjiru", "Kariuki", "Njeri", "Mwangi", "Gitonga", "Njeru", "Mbaabu", "Kinyua",
+  # Luo
+  "Onyango", "Ouma", "Adhiambo", "Okoth", "Owino",
+  # Luhya
+  "Wekesa", "Wanyama", "Simiyu", "Makokha",
+  # Kalenjin
+  "Rotich", "Kiplagat", "Chepkoech", "Langat", "Koech",
+  # Kamba
+  "Mutiso", "Kilonzo", "Nzioka", "Wambua",
+  # Kisii
+  "Nyakundi", "Obure", "Mogaka",
+  # Coast
+  "Baya", "Chengo", "Mwakio",
+  # Somali and other Muslim names
+  "Hussein", "Mohamed", "Omar",
+  # Maasai, Samburu and Turkana
+  "Sankale", "Lekishon", "Lokwang", "Ewoi",
+  # International students
+  "Okafor", "Moyo", "Mensah", "Uwimana", "Nabirye",
+]
+
+course_codes = [
+  "COSC 210", "COSC 324", "SMAT 111", "SMAT 241", "BIOL 202", "CHEM 115",
+  "EDUC 301", "ECON 220", "AGRI 210", "COMM 105", "STAT 230", "PHYS 121",
+]
+
+max_marks = [20, 30, 40, 50, 60, 70, 100]
+
+email_domains = ["example.ac.ke", "students.example.ac.ke", "example.com"]
+
+[titles]
+en = ["Dr", "Prof.", "Mr", "Ms"]
+sw = ["Dkt.", "Prof.", "Bw.", "Bi."]
+mixed = ["Dr", "Prof.", "Bw.", "Bi."]

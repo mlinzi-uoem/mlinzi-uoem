@@ -8,6 +8,8 @@ There is one file per language:
 - `sw.toml`: Kiswahili
 - `mixed.toml`: English and Kiswahili mixed in one text
 
+The fictional names, course codes and other values used to fill the placeholders are in `values.toml`.
+
 ## Writing a template
 
 Each template is a `[[templates]]` entry:
@@ -59,3 +61,13 @@ To refer to two different people of the same kind, add a number: `{STUDENT_NAME}
 - It includes hard cases: texts that look sensitive but are not (a class average, a released past paper, a public figure), and texts with a single detail hidden in a long paragraph.
 - Every template is reviewed by another team member before it is merged.
 - It never contains real names, numbers or documents.
+
+## Generating examples
+
+From the repository root:
+
+```bash
+python -m mlinzi.generate --count 600 --seed 42 --out data/generated/v0.1.jsonl
+```
+
+The same seed always produces the same examples. Generated files are not committed; dataset versions are uploaded to the Hugging Face Hub. Each example also records the `template_id` it came from, so examples from the same template can be kept in the same split.

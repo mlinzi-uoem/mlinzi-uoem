@@ -1,0 +1,301 @@
+"""Generate synthetic, automatically labeled examples from templates.
+
+Templates live in ``data/templates/`` (see the README there). The generator fills
+each placeholder with a fictional value and, because it inserts the values itself,
+records exactly which words are sensitive. Every example is written in the format
+described in ``docs/labeling-guide.md``.
+
+Run it from the repository root, for example::
+
+    python -m mlinzi.generate --count 600 --seed 42 --out data/generated/v0.1.jsonl
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import random
+import re
+import tomllib
+from collections import Counter
+from dataclasses import dataclass
+from pathlib import Path
+
+DATA_DIR = Path(__file__).resolve().parents[2] / "data"
+TEMPLATES_DIR = DATA_DIR / "templates"
+
+LANGUAGES = ("en", "sw", "mixed")
+DOC_LABELS = ("NONE", "EXAM_CONTENT", "CONFIDENTIAL_INTERNAL")
+
+#: Placeholders whose values are sensitive and recorded as spans.
+SENSITIVE = (
+    "STUDENT_NAME",
+    "STAFF_NAME",
+    "STUDENT_ID",
+    "PHONE",
+    "EMAIL",
+    "NATIONAL_ID",
+    "GRADE",
+)
+#: Placeholders that only add variety.
+FILLERS = ("COURSE", "MAX_MARKS", "TITLE")
+
+#: Target shares from the labeling guide.
+LANGUAGE_SHARE = {"en": 0.45, "sw": 0.40, "mixed": 0.15}
+DECISION_SHARE = {"Allow": 0.35, "Redact": 0.40, "Block": 0.25}
+
+PLACEHOLDER = re.compile(r"\{([A-Z_]+?)(?:_(\d+))?\}")
+MAX_ATTEMPTS = 20
+
+
+@dataclass(frozen=True)
+class Template:
+    id: str
+    lang: str
+    doc_label: str
+    text: str
+
+    @property
+    def placeholders(self) -> list[tuple[str, str]]:
+        """(name, key) pairs in order; the key tells repeated people apart."""
+        return [
+            (m.group(1), m.group(1) + (f"_{m.group(2)}" if m.group(2) else ""))
+            for m in PLACEHOLDER.finditer(self.text)
+        ]
+
+    @property
+    def decision(self) -> str:
+        return decide(self.doc_label, any(n in SENSITIVE for n, _ in self.placeholders))
+
+
+def decide(doc_label: str, has_spans: bool) -> str:
+    """Apply the decision rules in ``docs/decision-rules.md`` (rules 2 to 4)."""
+    if doc_label in ("EXAM_CONTENT", "CONFIDENTIAL_INTERNAL"):
+        return "Block"
+    if has_spans:
+        return "Redact"
+    return "Allow"
+
+
+def load_templates(directory: Path = TEMPLATES_DIR) -> list[Template]:
+    """Load and check all templates, one file per language."""
+    templates = []
+    seen = set()
+    for lang in LANGUAGES:
+        path = directory / f"{lang}.toml"
+        if not path.exists():
+            continue
+        with path.open("rb") as f:
+            entries = tomllib.load(f).get("templates", [])
+        for entry in entries:
+            t = Template(entry["id"], lang, entry["doc_label"], entry["text"])
+            if t.id in seen:
+                raise ValueError(f"Duplicate template id: {t.id}")
+            if t.doc_label not in DOC_LABELS:
+                raise ValueError(f"{t.id}: unknown doc_label {t.doc_label!r}")
+            for name, _ in t.placeholders:
+                if name not in SENSITIVE + FILLERS:
+                    raise ValueError(f"{t.id}: unknown placeholder {{{name}}}")
+            seen.add(t.id)
+            templates.append(t)
+    return templates
+
+
+def load_values(directory: Path = TEMPLATES_DIR) -> dict:
+    with (directory / "values.toml").open("rb") as f:
+        return tomllib.load(f)
+
+
+class Filler:
+    """Makes fictional values, keeping one value per placeholder key."""
+
+    def __init__(self, values: dict, rng: random.Random, lang: str, has_max: bool) -> None:
+        self.values = values
+        self.rng = rng
+        self.lang = lang
+        self.has_max = has_max
+        self.chosen: dict[str, str] = {}
+
+    def value(self, name: str, key: str) -> str:
+        if key not in self.chosen:
+            used = set(self.chosen.values())
+            for _ in range(MAX_ATTEMPTS):
+                candidate = self._make(name)
+                if candidate not in used:
+                    break
+            self.chosen[key] = candidate
+        return self.chosen[key]
+
+    def _make(self, name: str) -> str:
+        r, v = self.rng, self.values
+        match name:
+            case "STUDENT_NAME" | "STAFF_NAME":
+                return f"{r.choice(v['first_names'])} {r.choice(v['last_names'])}"
+            case "STUDENT_ID":
+                return f"STU-{r.randint(1, 9999):04d}"
+            case "PHONE":
+                digits = f"7{r.randint(0, 99_999_999):08d}"
+                return r.choice(
+                    [
+                        f"0{digits[:3]} {digits[3:6]} {digits[6:]}",
+                        f"0{digits}",
+                        f"+254 {digits[:3]} {digits[3:6]} {digits[6:]}",
+                    ]
+                )
+            case "EMAIL":
+                person = self.chosen.get("STUDENT_NAME") or self.chosen.get("STAFF_NAME")
+                if person is None:
+                    person = f"{r.choice(v['first_names'])} {r.choice(v['last_names'])}"
+                first, last = person.lower().split(" ", 1)
+                local = r.choice([f"{first}.{last}", f"{first[0]}.{last}", f"{first}{last[0]}"])
+                return f"{local}@{r.choice(v['email_domains'])}"
+            case "NATIONAL_ID":
+                return str(r.randint(10_000_000, 39_999_999))
+            case "GRADE":
+                top = int(self.value("MAX_MARKS", "MAX_MARKS")) if self.has_max else 100
+                return str(r.randint(0, top))
+            case "MAX_MARKS":
+                return str(r.choice(v["max_marks"]))
+            case "COURSE":
+                return r.choice(v["course_codes"])
+            case "TITLE":
+                return r.choice(v["titles"][self.lang])
+        raise ValueError(f"Unknown placeholder {{{name}}}")
+
+
+def count_word(value: str, text: str) -> int:
+    """Count whole-word occurrences, so "18" is not found inside "STU-0187"."""
+    return len(re.findall(rf"(?<!\w){re.escape(value)}(?!\w)", text))
+
+
+def fill(template: Template, values: dict, rng: random.Random) -> dict | None:
+    """Fill one template. Returns None if a sensitive value would be ambiguous."""
+    has_max = any(name == "MAX_MARKS" for name, _ in template.placeholders)
+    filler = Filler(values, rng, template.lang, has_max)
+    # Fill MAX_MARKS first so a grade never exceeds it.
+    if has_max:
+        filler.value("MAX_MARKS", "MAX_MARKS")
+
+    inserted: Counter[str] = Counter()
+    spans: list[list[str]] = []
+    parts, last = [], 0
+    for m in PLACEHOLDER.finditer(template.text):
+        name = m.group(1)
+        key = name + (f"_{m.group(2)}" if m.group(2) else "")
+        value = filler.value(name, key)
+        parts += [template.text[last : m.start()], value]
+        last = m.end()
+        if name in SENSITIVE:
+            inserted[value] += 1
+            if [value, name] not in spans:
+                spans.append([value, name])
+    parts.append(template.text[last:])
+    text = "".join(parts)
+
+    # Each sensitive value must appear exactly where it was inserted and nowhere else.
+    if any(count_word(value, text) != n for value, n in inserted.items()):
+        return None
+
+    return {
+        "lang": template.lang,
+        "text": text,
+        "spans": spans,
+        "doc_label": template.doc_label,
+        "decision": decide(template.doc_label, bool(spans)),
+        "template_id": template.id,
+    }
+
+
+def check_spans(example: dict) -> bool:
+    """True if every span still appears in the text as a whole word.
+
+    Use this after an example is reworded, to drop examples whose sensitive
+    words were changed or removed.
+    """
+    return all(count_word(value, example["text"]) > 0 for value, _ in example["spans"])
+
+
+def _pick_template(by_cell: dict, rng: random.Random) -> Template:
+    cells = list(by_cell)
+    weights = [LANGUAGE_SHARE[lang] * DECISION_SHARE[dec] for lang, dec in cells]
+    lang_dec = rng.choices(cells, weights=weights)[0]
+    return rng.choice(by_cell[lang_dec])
+
+
+def generate(
+    count: int,
+    seed: int = 0,
+    templates: list[Template] | None = None,
+    values: dict | None = None,
+) -> list[dict]:
+    """Generate ``count`` examples, aiming for the language and decision balance
+    in the labeling guide among the templates available."""
+    templates = templates if templates is not None else load_templates()
+    values = values if values is not None else load_values()
+    if not templates:
+        raise ValueError("No templates found")
+
+    by_cell: dict[tuple[str, str], list[Template]] = {}
+    for t in templates:
+        by_cell.setdefault((t.lang, t.decision), []).append(t)
+
+    rng = random.Random(seed)
+    examples, seen_texts = [], set()
+    attempts = 0
+    while len(examples) < count:
+        attempts += 1
+        if attempts > count * MAX_ATTEMPTS:
+            raise RuntimeError(
+                f"Only {len(examples)} unique examples could be made; add more templates"
+            )
+        example = fill(_pick_template(by_cell, rng), values, rng)
+        if example is None or example["text"] in seen_texts:
+            continue
+        seen_texts.add(example["text"])
+        example = {"id": f"gen-{len(examples) + 1:05d}", **example}
+        examples.append(example)
+    return examples
+
+
+def decisions_below_target(examples: list[dict], tolerance: float = 0.10) -> dict[str, float]:
+    """Decisions whose share is more than ``tolerance`` below the target.
+
+    This happens when there are too few templates of a kind to make enough
+    different examples.
+    """
+    counts = Counter(e["decision"] for e in examples)
+    shares = {d: counts[d] / len(examples) for d in DECISION_SHARE}
+    return {d: s for d, s in shares.items() if DECISION_SHARE[d] - s > tolerance}
+
+
+def write_jsonl(examples: list[dict], path: Path) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", encoding="utf-8") as f:
+        for example in examples:
+            f.write(json.dumps(example, ensure_ascii=False) + "\n")
+
+
+def main(argv: list[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--count", type=int, required=True, help="number of examples")
+    parser.add_argument("--seed", type=int, default=0, help="random seed")
+    parser.add_argument("--out", type=Path, required=True, help="output .jsonl file")
+    args = parser.parse_args(argv)
+
+    examples = generate(args.count, seed=args.seed)
+    write_jsonl(examples, args.out)
+
+    langs = Counter(e["lang"] for e in examples)
+    decisions = Counter(e["decision"] for e in examples)
+    print(f"Wrote {len(examples)} examples to {args.out}")
+    print("Languages:", ", ".join(f"{k} {v}" for k, v in sorted(langs.items())))
+    print("Decisions:", ", ".join(f"{k} {v}" for k, v in sorted(decisions.items())))
+    for name, share in decisions_below_target(examples).items():
+        print(
+            f"Warning: {name} is {share:.0%} of the examples (target "
+            f"{DECISION_SHARE[name]:.0%}). Add more {name} templates."
+        )
+
+
+if __name__ == "__main__":
+    main()
