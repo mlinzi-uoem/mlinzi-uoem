@@ -75,3 +75,14 @@ python -m mlinzi.generate --count 600 --seed 42 --out data/generated/v0.1.jsonl
 ```
 
 The same seed always produces the same examples. Generated files are not committed; dataset versions are uploaded to the Hugging Face Hub. Each example also records the `template_id` it came from, so examples from the same template can be kept in the same split.
+
+## Rewording examples
+
+To make examples sound less like templates, some of them are reworded by a person or an AI tool, and then checked:
+
+```bash
+python -m mlinzi.reword sample data/generated/v0.1.jsonl --count 150 --out data/generated/to-reword.jsonl
+python -m mlinzi.reword check data/generated/reworded.jsonl --source data/generated/v0.1.jsonl --out data/generated/v0.1-final.jsonl
+```
+
+`to-reword.jsonl` lists each chosen example with the values that must be kept (`keep`). The reworded file needs one JSON object per line with `source_id` (the original `id`) and the new `text`; labels are copied from the original. An example is kept only if every sensitive value is still there exactly as written, no new long numbers or email addresses were added, and the text actually changed. The tool and model used for rewording are recorded in the dataset card.
