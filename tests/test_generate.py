@@ -176,3 +176,21 @@ def test_grade_respects_a_written_maximum(phrase):
     for seed in range(50):
         grade = int(next(v for v, label in fill_ok(t, seed)["spans"] if label == "GRADE"))
         assert 0 <= grade <= 30
+
+
+def test_confidential_words_do_not_decide_block():
+    # Words like "confidential" or "siri" must not be a shortcut to Block:
+    # most texts with them should not be blocked, and most blocked texts should not have them.
+    import re
+
+    words = re.compile(
+        r"confidential|internal|private|\bsiri\b|usiri|binafsi|unreleased|not been released"
+        r"|haujatolewa|bado haujafanyika|bado haujafanywa|hawajaufanya|haijaidhinishwa",
+        re.IGNORECASE,
+    )
+    examples = generate(1200, seed=42)
+    with_words = [e for e in examples if words.search(e["text"])]
+    blocked = [e for e in examples if e["decision"] == "Block"]
+    both = [e for e in with_words if e["decision"] == "Block"]
+    assert len(both) / len(with_words) < 0.5
+    assert len(both) / len(blocked) < 0.5
