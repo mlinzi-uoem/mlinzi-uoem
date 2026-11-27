@@ -47,7 +47,7 @@ Other placeholders add variety and are not recorded as spans:
 |---|---|
 | `{COURSE}` | A University of Embu unit code, such as `CSC 211` |
 | `{MAX_MARKS}` | The maximum score, such as `30`, `70` or `100` |
-| `{TITLE}` | A title in the template's language, such as `Dr` or `Bw.` |
+| `{TITLE}` | A title in the template's language that suits the next person in the text: `Ms` or `Bi.` for a woman, `Mr` or `Bw.` for a man, or `Dr`, `Prof.` or `Dkt.` for anyone |
 
 Write the maximum directly when the context fixes it, for example "CAT score ... {GRADE} out of 30", since CATs are usually out of 30. Use `{MAX_MARKS}` only when any maximum would make sense.
 

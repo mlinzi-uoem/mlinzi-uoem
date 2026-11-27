@@ -84,7 +84,8 @@ def test_grade_never_exceeds_max_marks():
 def test_titles_and_courses_are_not_spans():
     example = fill_ok(make("{TITLE} {STAFF_NAME} teaches {COURSE}.", lang="sw"))
     assert [label for _, label in example["spans"]] == ["STAFF_NAME"]
-    assert example["text"].split()[0] in VALUES["titles"]["sw"]
+    sw = VALUES["titles"]["sw"]
+    assert example["text"].split()[0] in sw["female"] + sw["male"] + sw["any"]
 
 
 @pytest.mark.parametrize(
@@ -194,3 +195,20 @@ def test_confidential_words_do_not_decide_block():
     both = [e for e in with_words if e["decision"] == "Block"]
     assert len(both) / len(with_words) < 0.5
     assert len(both) / len(blocked) < 0.5
+
+
+@pytest.mark.parametrize("lang", ["en", "sw", "mixed"])
+def test_titles_match_the_person(lang):
+    female = set(VALUES["first_names_female"])
+    male = set(VALUES["first_names_male"])
+    titles = VALUES["titles"][lang]
+    t = make("{TITLE} {STAFF_NAME} and {TITLE} {STAFF_NAME_2} will chair the meeting.", lang=lang)
+    for seed in range(200):
+        words = fill_ok(t, seed)["text"].split()
+        for title, first in [(words[0], words[1]), (words[4], words[5])]:
+            if title in titles["female"]:
+                assert first in female
+            elif title in titles["male"]:
+                assert first in male
+            else:
+                assert title in titles["any"]

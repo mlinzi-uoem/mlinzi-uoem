@@ -2,41 +2,72 @@
 # All values are fictional. Names are combined at random, so no full name
 # refers to a real person.
 
-first_names = [
+# First names are grouped by gender so titles can match: Ms and Bi. for women,
+# Mr and Bw. for men. Dr, Prof. and Dkt. are used for anyone. Names that are
+# used for both women and men go in first_names_any and only get neutral titles.
+
+first_names_female = [
   # Common across Kenya
-  "Grace", "Brian", "Mercy", "Kevin", "Sharon", "Dennis", "Esther", "Collins",
-  "Joy", "Victor", "Ruth", "Ian", "Diana", "Elvis", "Lydia", "Moses",
+  "Grace", "Mercy", "Sharon", "Esther", "Joy", "Ruth", "Diana", "Lydia",
   # Kikuyu, Embu and Meru
-  "Wanjiku", "Kamau", "Wambui", "Njoroge", "Wanja", "Kirimi", "Gacheri", "Mugambi",
+  "Wanjiku", "Wambui", "Wanja", "Gacheri",
   # Luo
-  "Achieng", "Otieno", "Akinyi", "Odhiambo", "Awino", "Ochieng",
+  "Achieng", "Akinyi", "Awino",
   # Luhya
-  "Nafula", "Wafula", "Nekesa", "Barasa",
+  "Nafula", "Nekesa",
   # Kalenjin
-  "Chebet", "Kiprotich", "Jepkosgei", "Kipkemboi", "Cherono",
+  "Chebet", "Jepkosgei", "Cherono",
   # Kamba
-  "Mwende", "Mutua", "Ndinda", "Kioko",
+  "Mwende", "Ndinda",
   # Kisii
-  "Moraa", "Nyaboke", "Kerubo", "Ongeri",
+  "Moraa", "Nyaboke", "Kerubo",
   # Coast
-  "Mwanaisha", "Kazungu", "Kahindi", "Rehema",
+  "Mwanaisha", "Rehema",
   # Somali and other Muslim names
-  "Amina", "Abdi", "Fatuma", "Hassan", "Ibrahim",
+  "Amina", "Fatuma",
   # Maasai, Samburu and Turkana
-  "Naserian", "Lemayian", "Nashipai", "Ekiru", "Akai",
+  "Naserian", "Nashipai", "Akai",
   # International students
-  "Chinedu", "Nakato", "Tendai", "Kwame", "Aline",
+  "Nakato", "Aline",
 ]
 
+first_names_male = [
+  # Common across Kenya
+  "Brian", "Kevin", "Dennis", "Collins", "Victor", "Ian", "Elvis", "Moses",
+  # Kikuyu, Embu and Meru
+  "Kamau", "Njoroge", "Kirimi", "Mugambi",
+  # Luo
+  "Otieno", "Odhiambo", "Ochieng",
+  # Luhya
+  "Wafula", "Barasa",
+  # Kalenjin
+  "Kiprotich", "Kipkemboi",
+  # Kamba
+  "Mutua", "Kioko",
+  # Kisii
+  "Ongeri",
+  # Coast
+  "Kazungu", "Kahindi",
+  # Somali and other Muslim names
+  "Abdi", "Hassan", "Ibrahim",
+  # Maasai, Samburu and Turkana
+  "Lemayian", "Ekiru",
+  # International students
+  "Chinedu", "Kwame",
+]
+
+first_names_any = ["Tendai"]
+
+# Surnames used for anyone.
 last_names = [
   # Kikuyu, Embu and Meru
-  "Wanjiru", "Kariuki", "Njeri", "Mwangi", "Gitonga", "Njeru", "Mbaabu", "Kinyua",
+  "Kariuki", "Mwangi", "Gitonga", "Njeru", "Mbaabu", "Kinyua",
   # Luo
-  "Onyango", "Ouma", "Adhiambo", "Okoth", "Owino",
+  "Onyango", "Ouma", "Okoth", "Owino",
   # Luhya
   "Wekesa", "Wanyama", "Simiyu", "Makokha",
   # Kalenjin
-  "Rotich", "Kiplagat", "Chepkoech", "Langat", "Koech",
+  "Rotich", "Kiplagat", "Langat", "Koech",
   # Kamba
   "Mutiso", "Kilonzo", "Nzioka", "Wambua",
   # Kisii
@@ -50,6 +81,9 @@ last_names = [
   # International students
   "Okafor", "Moyo", "Mensah", "Uwimana", "Nabirye",
 ]
+
+# Women's names that are also used as surnames by women.
+last_names_female = ["Wanjiru", "Njeri", "Adhiambo", "Chepkoech"]
 
 # University of Embu unit codes: three letters, a space and three digits, where
 # the first digit is the year of study and the second is the semester. These are
@@ -89,7 +123,17 @@ mobile_prefixes = [
   "0110", "0111", "0118", "0119", "0140", "0141", "0142", "0143", "0180", "0181", "0182",
 ]
 
-[titles]
-en = ["Dr", "Prof.", "Mr", "Ms"]
-sw = ["Dkt.", "Prof.", "Bw.", "Bi."]
-mixed = ["Dr", "Prof.", "Bw.", "Bi."]
+[titles.en]
+female = ["Ms"]
+male = ["Mr"]
+any = ["Dr", "Prof."]
+
+[titles.sw]
+female = ["Bi."]
+male = ["Bw."]
+any = ["Dkt.", "Prof."]
+
+[titles.mixed]
+female = ["Ms", "Bi."]
+male = ["Mr", "Bw."]
+any = ["Dr", "Prof."]

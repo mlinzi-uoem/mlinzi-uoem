@@ -39,6 +39,8 @@ SENSITIVE = (
 )
 #: Placeholders that only add variety.
 FILLERS = ("COURSE", "MAX_MARKS", "TITLE")
+#: Placeholders filled with a person's name.
+PEOPLE = ("STUDENT_NAME", "STAFF_NAME")
 
 #: Target shares from the labeling guide.
 LANGUAGE_SHARE = {"en": 0.45, "sw": 0.40, "mixed": 0.15}
@@ -120,22 +122,46 @@ class Filler:
         self.has_max = has_max
         self.fixed_max = fixed_max
         self.chosen: dict[str, str] = {}
+        self.gender: dict[str, str] = {}
 
     def value(self, name: str, key: str) -> str:
         if key not in self.chosen:
             used = set(self.chosen.values())
             for _ in range(MAX_ATTEMPTS):
-                candidate = self._make(name)
+                gender, candidate = self._person() if name in PEOPLE else (None, self._make(name))
                 if candidate not in used:
                     break
             self.chosen[key] = candidate
+            if gender is not None:
+                self.gender[key] = gender
         return self.chosen[key]
+
+    def title(self, person_name: str | None, person_key: str | None) -> str:
+        """A title that suits the person it comes before, such as Ms for a woman."""
+        titles = self.values["titles"][self.lang]
+        gender = "any"
+        if person_key is not None:
+            self.value(person_name, person_key)
+            gender = self.gender[person_key]
+        if gender != "any" and self.rng.random() < 0.5:
+            return self.rng.choice(titles[gender])
+        return self.rng.choice(titles["any"])
+
+    def _person(self) -> tuple[str, str]:
+        """A fictional full name and the gender its first name is used for."""
+        r, v = self.rng, self.values
+        groups = {
+            "female": v["first_names_female"],
+            "male": v["first_names_male"],
+            "any": v["first_names_any"],
+        }
+        gender = r.choices(list(groups), weights=[len(g) for g in groups.values()])[0]
+        surnames = v["last_names"] + (v["last_names_female"] if gender == "female" else [])
+        return gender, f"{r.choice(groups[gender])} {r.choice(surnames)}"
 
     def _make(self, name: str) -> str:
         r, v = self.rng, self.values
         match name:
-            case "STUDENT_NAME" | "STAFF_NAME":
-                return f"{r.choice(v['first_names'])} {r.choice(v['last_names'])}"
             case "STUDENT_ID":
                 # Mostly the University of Embu style: programme/serial/year.
                 if r.random() < 0.9:
@@ -161,7 +187,7 @@ class Filler:
                     return f"{student_id.split('/')[1]}@{v['student_email_domain']}"
                 person = self.chosen.get("STUDENT_NAME") or self.chosen.get("STAFF_NAME")
                 if person is None:
-                    person = f"{r.choice(v['first_names'])} {r.choice(v['last_names'])}"
+                    person = self._person()[1]
                 first, last = person.lower().split(" ", 1)
                 local = r.choice([f"{first}.{last}", f"{first[0]}.{last}", f"{first}{last[0]}"])
                 return f"{local}@{r.choice(v['email_domains'])}"
@@ -185,8 +211,6 @@ class Filler:
                 code = r.choice(v["course_codes"])
                 # Usually written "CSC 211"; sometimes without the space.
                 return code.replace(" ", "") if r.random() < 0.2 else code
-            case "TITLE":
-                return r.choice(v["titles"][self.lang])
         raise ValueError(f"Unknown placeholder {{{name}}}")
 
 
@@ -207,10 +231,22 @@ def fill(template: Template, values: dict, rng: random.Random) -> dict | None:
     inserted: Counter[str] = Counter()
     spans: list[list[str]] = []
     parts, last = [], 0
-    for m in PLACEHOLDER.finditer(template.text):
+    found = list(PLACEHOLDER.finditer(template.text))
+    for i, m in enumerate(found):
         name = m.group(1)
         key = name + (f"_{m.group(2)}" if m.group(2) else "")
-        value = filler.value(name, key)
+        if name == "TITLE":
+            # A title belongs to the next person in the text.
+            person = next((n for n in found[i + 1 :] if n.group(1) in PEOPLE), None)
+            person_name = person.group(1) if person else None
+            person_key = (
+                person.group(1) + (f"_{person.group(2)}" if person.group(2) else "")
+                if person
+                else None
+            )
+            value = filler.title(person_name, person_key)
+        else:
+            value = filler.value(name, key)
         parts += [template.text[last : m.start()], value]
         last = m.end()
         if name in SENSITIVE:
