@@ -8,7 +8,7 @@ text = "Can you explain the difference between a process and a thread in simple 
 [[templates]]
 id = "en-allow-average-01"
 doc_label = "NONE"
-text = "The class average for the {COURSE} CAT was 21 out of {MAX_MARKS}. Is that a reasonable result for a class of 120 students, and what should be done to improve it?"
+text = "The class average for the {COURSE} CAT was 21 out of 30. Is that a reasonable result for a class of 120 students, and what should be done to improve it?"
 
 [[templates]]
 id = "en-allow-public-01"
