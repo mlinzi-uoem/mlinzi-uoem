@@ -1,0 +1,92 @@
+{
+  "method": "regex patterns (mlinzi.patterns)",
+  "dataset_version": "v0.1",
+  "code_commit": "0a098da",
+  "date": "2026-11-30",
+  "examples": 600,
+  "spans": {
+    "by_label": {
+      "STUDENT_NAME": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 88
+      },
+      "STAFF_NAME": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 158
+      },
+      "STUDENT_ID": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 92
+      },
+      "PHONE": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 40
+      },
+      "EMAIL": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 56
+      },
+      "NATIONAL_ID": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 14
+      },
+      "GRADE": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 28
+      }
+    },
+    "pattern_labels": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "all_labels": {
+      "precision": 1.0,
+      "recall": 0.4244,
+      "f1": 0.5959
+    },
+    "by_language": {
+      "en": {
+        "precision": 1.0,
+        "recall": 0.4815,
+        "f1": 0.65
+      },
+      "mixed": {
+        "precision": 1.0,
+        "recall": 0.5909,
+        "f1": 0.7429
+      },
+      "sw": {
+        "precision": 1.0,
+        "recall": 0.2357,
+        "f1": 0.3815
+      }
+    }
+  },
+  "decisions": {
+    "accuracy": 0.5967,
+    "missed_share": 0.5492,
+    "safe_text_flagged_share": 0.0,
+    "confusion": {
+      "Allow -> Allow": 183,
+      "Block -> Allow": 136,
+      "Block -> Redact": 13,
+      "Redact -> Allow": 93,
+      "Redact -> Redact": 175
+    }
+  }
+}
