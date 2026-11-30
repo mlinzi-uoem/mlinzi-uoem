@@ -86,3 +86,11 @@ python -m mlinzi.reword check data/generated/reworded.jsonl --source data/genera
 ```
 
 `to-reword.jsonl` lists each chosen example with the values that must be kept (`keep`). The reworded file needs one JSON object per line with `source_id` (the original `id`) and the new `text`; labels are copied from the original. An example is kept only if every sensitive value is still there exactly as written, no new long numbers or email addresses were added, and the text actually changed. The tool and model used for rewording are recorded in the dataset card.
+
+## Splitting into training, validation and test sets
+
+```bash
+python -m mlinzi.split data/generated/v1.0.jsonl --out-dir data/generated/v1.0
+```
+
+This writes `train.jsonl`, `validation.jsonl` and `test.jsonl` (about 80%, 10% and 10%). All examples from the same template, including reworded ones, go to the same set, so a model cannot do well on the test set by remembering near-identical training examples. Templates are shared out separately for each language and decision, so every set keeps a similar mix.
