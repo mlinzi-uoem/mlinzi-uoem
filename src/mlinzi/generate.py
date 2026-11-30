@@ -372,10 +372,10 @@ def generate(
             continue
         seen_texts.add(example["text"])
         made[cell] += 1
-        examples.append(example)
-    # Shuffle so the order of the file does not follow the filling pattern.
-    rng.shuffle(examples)
-    return [{"id": f"gen-{i:05d}", **example} for i, example in enumerate(examples, start=1)]
+        # Ids follow generation order, so a larger run with the same seed keeps
+        # every id of a smaller run on the same text. Training shuffles the data.
+        examples.append({"id": f"gen-{len(examples) + 1:05d}", **example})
+    return examples
 
 
 def decisions_below_target(examples: list[dict], tolerance: float = 0.05) -> dict[str, float]:
@@ -411,7 +411,7 @@ def balance_warnings(examples: list[dict], tolerance: float = 0.05) -> list[str]
     """Describe every decision share more than ``tolerance`` below its target,
     overall and within each language, checked separately."""
     lines = [
-        f"Warning: {name} is {share:.0%} of all examples (target {DECISION_SHARE[name]:.0%})."
+        f"Warning: {name} is {share:.1%} of all examples (target {DECISION_SHARE[name]:.0%})."
         for name, share in decisions_below_target(examples, tolerance).items()
     ]
     for name in DECISION_SHARE:
@@ -419,7 +419,7 @@ def balance_warnings(examples: list[dict], tolerance: float = 0.05) -> list[str]
             in_lang = [e for e in examples if e["lang"] == lang]
             share = sum(e["decision"] == name for e in in_lang) / len(in_lang)
             lines.append(
-                f"Warning: {name} is {share:.0%} of {lang} examples "
+                f"Warning: {name} is {share:.1%} of {lang} examples "
                 f"(target {DECISION_SHARE[name]:.0%})."
             )
     return lines
