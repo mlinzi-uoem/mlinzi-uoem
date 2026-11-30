@@ -1,5 +1,9 @@
 # Notebooks
 
+| Notebook | What it does |
+|---|---|
+| `01-colab-setup-test.ipynb` | Checks the full training path on 100 examples: clone, Python 3.14 setup, load data, train a few steps, push a test model. |
+
 Google Colab notebooks for GPU training and evaluation. Each notebook should only:
 
 1. clone this repository and install it,

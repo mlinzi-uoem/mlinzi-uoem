@@ -23,6 +23,16 @@ dependencies = []
 # model: python -m spacy download en_core_web_lg
 baselines = ["presidio-analyzer>=2.2.366"]
 
+# Training on a GPU, for example in Colab. Install torch first if your GPU needs a
+# specific CUDA build.
+train = [
+  "accelerate>=1.16",
+  "datasets>=5.2",
+  "huggingface-hub>=2.5",
+  "torch>=2.14",
+  "transformers>=5.24",
+]
+
 [dependency-groups]
 dev = [
   "pytest>=9.2",
