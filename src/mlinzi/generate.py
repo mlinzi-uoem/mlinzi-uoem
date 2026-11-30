@@ -50,8 +50,9 @@ PLACEHOLDER = re.compile(r"\{([A-Z_]+?)(?:_(\d+))?\}")
 #: A maximum written right after a grade, as in "{GRADE} out of 30" or "{GRADE} kati ya 30".
 FIXED_MAX = re.compile(r"\{GRADE(?:_\d+)?\}\s*(?:out of|kati ya|/)\s*(\d+)")
 MAX_ATTEMPTS = 20
-# Tries per template before a run gives up because no new text can be found.
-LAST_CHANCE = 500
+# After a miss, a language and decision gets a deeper search of this many tries
+# per template before it is set aside for the rest of the run.
+DEEP_SEARCH = 2000
 
 
 @dataclass(frozen=True)
@@ -333,36 +334,35 @@ def generate(
     pools = {cell: list(ts) for cell, ts in by_cell.items()}
     rng = random.Random(seed)
     examples, seen_texts = [], set()
-    # Kinds that found no new text since the last new example. A miss does not
-    # prove a kind is used up, so every kind stays eligible at its target share.
-    # Only when every kind has missed in a row does a much larger search decide
-    # whether the run can continue.
-    missed: set[tuple[str, str]] = set()
+    # Kinds whose deep search found no new text. Random search cannot prove
+    # that no new text is left, but after DEEP_SEARCH tries per template any
+    # text that is left is very unlikely to be found.
+    set_aside: set[tuple[str, str]] = set()
     while len(examples) < count:
-        cells = [cell for cell, pool in pools.items() if pool]
-        if cells and missed >= set(cells):
-            # Every kind missed in a row. Search much harder before giving up,
-            # since a few random misses do not prove that no new text is left.
-            example = None
-            for cell in cells:
-                tries = LAST_CHANCE * len(pools[cell])
-                example = _new_example(pools[cell], values, rng, seen_texts, tries)
-                if example is not None:
-                    break
-        elif cells:
-            weights = [LANGUAGE_SHARE[lang] * DECISION_SHARE[dec] for lang, dec in cells]
-            cell = rng.choices(cells, weights=weights)[0]
-            example = _new_example(pools[cell], values, rng, seen_texts)
-            if example is None:
-                missed.add(cell)
-                continue
-        else:
-            example = None
-        if example is None:
+        cells = [cell for cell, pool in pools.items() if pool and cell not in set_aside]
+        if not cells:
+            if not any(pools.values()):
+                reason = "every template has been used"
+            else:
+                reason = (
+                    f"no new text was found after {DEEP_SEARCH} tries per template, "
+                    "though a few may be left"
+                )
             raise RuntimeError(
-                f"Only {len(examples)} unique examples could be made; add more templates"
+                f"Only {len(examples)} unique examples could be made: {reason}. "
+                "Add more templates or ask for fewer examples."
             )
-        missed.clear()
+        weights = [LANGUAGE_SHARE[lang] * DECISION_SHARE[dec] for lang, dec in cells]
+        cell = rng.choices(cells, weights=weights)[0]
+        pool = pools[cell]
+        example = _new_example(pool, values, rng, seen_texts)
+        if example is None:
+            # A quick miss happens often near the end; search deeper right away
+            # so this kind keeps its share while the others are still producing.
+            example = _new_example(pool, values, rng, seen_texts, DEEP_SEARCH * len(pool))
+        if example is None:
+            set_aside.add(cell)
+            continue
         seen_texts.add(example["text"])
         example = {"id": f"gen-{len(examples) + 1:05d}", **example}
         examples.append(example)

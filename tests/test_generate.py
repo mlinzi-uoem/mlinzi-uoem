@@ -195,6 +195,35 @@ def test_a_kind_that_misses_once_stays_in_use():
     assert len(allow) == 2 * len(VALUES["course_codes"])
 
 
+def test_deeper_search_finds_texts_a_quick_search_misses(monkeypatch):
+    import mlinzi.generate as gen
+
+    deep_finds = []
+    quick_search = gen._new_example
+
+    def spy(pool, values, rng, seen_texts, tries=gen.MAX_ATTEMPTS):
+        example = quick_search(pool, values, rng, seen_texts, tries)
+        if tries > gen.MAX_ATTEMPTS:
+            deep_finds.append(example is not None)
+        return example
+
+    monkeypatch.setattr(gen, "_new_example", spy)
+    templates = [make("Revise {COURSE}.", id="en-allow-course")]
+    # Each course code with and without its space.
+    possible = 2 * len(VALUES["course_codes"])
+    examples = generate(possible, seed=128, templates=templates, values=VALUES)
+    assert len({e["text"] for e in examples}) == possible
+    assert any(deep_finds)
+    with pytest.raises(RuntimeError, match="may be left"):
+        generate(possible + 1, seed=128, templates=templates, values=VALUES)
+
+
+def test_error_says_when_every_template_is_used():
+    templates = [make("Explain recursion.", id="en-allow-x")]
+    with pytest.raises(RuntimeError, match="every template has been used"):
+        generate(2, seed=0, templates=templates, values={})
+
+
 def test_default_templates_meet_target_shares():
     examples = generate(960, seed=42)
     for key, targets in (("lang", LANGUAGE_SHARE), ("decision", DECISION_SHARE)):
