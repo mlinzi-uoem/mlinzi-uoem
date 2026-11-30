@@ -381,6 +381,24 @@ def decisions_below_target(examples: list[dict], tolerance: float = 0.05) -> dic
     return {d: s for d, s in shares.items() if round(DECISION_SHARE[d] - s, 9) > tolerance}
 
 
+def languages_short_of(examples: list[dict], decision: str, tolerance: float = 0.05) -> list[str]:
+    """Languages in which ``decision`` is more than ``tolerance`` below its target.
+
+    Each language keeps the same decision mix, so the language of a text does
+    not hint at the decision. A shortfall is fixed by adding templates in these
+    languages, not by taking examples from another language.
+    """
+    short = []
+    for lang in LANGUAGE_SHARE:
+        in_lang = [e for e in examples if e["lang"] == lang]
+        if not in_lang:
+            continue
+        share = sum(e["decision"] == decision for e in in_lang) / len(in_lang)
+        if round(DECISION_SHARE[decision] - share, 9) > tolerance:
+            short.append(lang)
+    return short
+
+
 def write_jsonl(examples: list[dict], path: Path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", encoding="utf-8") as f:
@@ -404,9 +422,11 @@ def main(argv: list[str] | None = None) -> None:
     print("Languages:", ", ".join(f"{k} {v}" for k, v in sorted(langs.items())))
     print("Decisions:", ", ".join(f"{k} {v}" for k, v in sorted(decisions.items())))
     for name, share in decisions_below_target(examples).items():
+        languages = ", ".join(languages_short_of(examples, name)) or "any language"
         print(
             f"Warning: {name} is {share:.0%} of the examples (target "
-            f"{DECISION_SHARE[name]:.0%}). Add more {name} templates."
+            f"{DECISION_SHARE[name]:.0%}). Each language keeps the same decision mix, "
+            f"so add more {name} templates in: {languages}."
         )
 
 

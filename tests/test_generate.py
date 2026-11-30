@@ -16,6 +16,7 @@ from mlinzi.generate import (
     decisions_below_target,
     fill,
     generate,
+    languages_short_of,
     load_templates,
     load_values,
 )
@@ -222,6 +223,13 @@ def test_error_says_when_every_template_is_used():
     templates = [make("Explain recursion.", id="en-allow-x")]
     with pytest.raises(RuntimeError, match="every template has been used"):
         generate(2, seed=0, templates=templates, values={})
+
+
+def test_languages_short_of_a_decision():
+    en = [{"lang": "en", "decision": d} for d in ["Allow"] * 35 + ["Redact"] * 40 + ["Block"] * 25]
+    sw = [{"lang": "sw", "decision": d} for d in ["Allow"] * 25 + ["Redact"] * 50 + ["Block"] * 25]
+    assert languages_short_of(en + sw, "Allow") == ["sw"]
+    assert languages_short_of(en + sw, "Redact") == []
 
 
 def test_default_templates_meet_target_shares():

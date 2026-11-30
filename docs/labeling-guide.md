@@ -63,5 +63,6 @@ The dataset aims for the following balance:
 
 - Language: about 45% English, 40% Kiswahili and 15% mixed English and Kiswahili.
 - Decision: about 35% Allow, 40% Redact and 25% Block.
+- The same decision mix within each language, so the language of a text does not hint at the decision. If one language cannot reach its share of a decision, the generator warns and names that language; the fix is more templates in that language, not examples taken from another language.
 - Names drawn from many Kenyan communities, plus some international students.
 - "Hard negatives" (texts that look sensitive but are not) and "hard positives" (for example, a single admission number in a long paragraph).
