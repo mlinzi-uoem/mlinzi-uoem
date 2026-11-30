@@ -176,6 +176,14 @@ def test_used_up_kind_does_not_stop_the_others():
         generate(3, seed=4, templates=templates, values={})
 
 
+def test_every_template_gets_a_turn_before_a_kind_is_used_up():
+    templates = [make(f"Question {i}.", id=f"en-allow-{i}") for i in range(3)]
+    examples = generate(3, seed=718, templates=templates, values={})
+    assert sorted(e["text"] for e in examples) == ["Question 0.", "Question 1.", "Question 2."]
+    with pytest.raises(RuntimeError):
+        generate(4, seed=718, templates=templates, values={})
+
+
 def test_default_templates_meet_target_shares():
     examples = generate(960, seed=42)
     for key, targets in (("lang", LANGUAGE_SHARE), ("decision", DECISION_SHARE)):

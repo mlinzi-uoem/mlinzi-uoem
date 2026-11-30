@@ -280,16 +280,28 @@ def check_spans(example: dict) -> bool:
 
 
 def _new_example(
-    templates: list[Template], values: dict, rng: random.Random, seen_texts: set[str]
+    pool: list[Template], values: dict, rng: random.Random, seen_texts: set[str]
 ) -> dict | None:
     """Fill templates from one language and decision until the text is new.
 
     Retrying within the same language and decision keeps the shares on target.
     Picking a new language and decision after a duplicate would favor kinds
     whose templates rarely repeat, such as Redact.
+
+    Templates are tried in shuffled rounds, so every template gets a turn
+    before giving up. A template without placeholders can only make one text,
+    so it is removed from ``pool`` once that text is taken.
     """
-    for _ in range(MAX_ATTEMPTS):
-        example = fill(rng.choice(templates), values, rng)
+    order: list[Template] = []
+    for _ in range(max(MAX_ATTEMPTS, len(pool))):
+        if not pool:
+            return None
+        if not order:
+            order = rng.sample(pool, len(pool))
+        template = order.pop()
+        example = fill(template, values, rng)
+        if not template.placeholders:
+            pool.remove(template)
         if example is not None and example["text"] not in seen_texts:
             return example
     return None
@@ -312,21 +324,30 @@ def generate(
     for t in templates:
         by_cell.setdefault((t.lang, t.decision), []).append(t)
 
-    cells = list(by_cell)
+    pools = {cell: list(ts) for cell, ts in by_cell.items()}
+    active, resting = list(pools), []
     rng = random.Random(seed)
     examples, seen_texts = [], set()
+    added_since_rest = False
     while len(examples) < count:
-        if not cells:
-            raise RuntimeError(
-                f"Only {len(examples)} unique examples could be made; add more templates"
-            )
-        weights = [LANGUAGE_SHARE[lang] * DECISION_SHARE[dec] for lang, dec in cells]
-        cell = rng.choices(cells, weights=weights)[0]
-        example = _new_example(by_cell[cell], values, rng, seen_texts)
+        if not active:
+            # Failed random draws do not prove a kind is used up, so give the
+            # resting kinds another turn, but only if the last turn made progress.
+            if not resting or not added_since_rest:
+                raise RuntimeError(
+                    f"Only {len(examples)} unique examples could be made; add more templates"
+                )
+            active, resting, added_since_rest = resting, [], False
+        weights = [LANGUAGE_SHARE[lang] * DECISION_SHARE[dec] for lang, dec in active]
+        cell = rng.choices(active, weights=weights)[0]
+        example = _new_example(pools[cell], values, rng, seen_texts)
         if example is None:
-            # This language and decision has run out of new texts; use the others.
-            cells.remove(cell)
+            # Use the other kinds for now. A kind with no templates left is done.
+            active.remove(cell)
+            if pools[cell]:
+                resting.append(cell)
             continue
+        added_since_rest = True
         seen_texts.add(example["text"])
         example = {"id": f"gen-{len(examples) + 1:05d}", **example}
         examples.append(example)
