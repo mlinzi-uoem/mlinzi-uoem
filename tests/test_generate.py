@@ -184,6 +184,17 @@ def test_every_template_gets_a_turn_before_a_kind_is_used_up():
         generate(4, seed=718, templates=templates, values={})
 
 
+def test_a_kind_that_misses_once_stays_in_use():
+    templates = [
+        make("Revise {COURSE}.", id="en-allow-course"),
+        make("Exam {COURSE}, {MAX_MARKS} or {MAX_MARKS_2}.", "EXAM_CONTENT", id="en-block"),
+    ]
+    examples = generate(120, seed=0, templates=templates, values=VALUES)
+    # Each course code with and without its space: every Allow text gets used.
+    allow = [e for e in examples if e["decision"] == "Allow"]
+    assert len(allow) == 2 * len(VALUES["course_codes"])
+
+
 def test_default_templates_meet_target_shares():
     examples = generate(960, seed=42)
     for key, targets in (("lang", LANGUAGE_SHARE), ("decision", DECISION_SHARE)):

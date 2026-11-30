@@ -50,6 +50,8 @@ PLACEHOLDER = re.compile(r"\{([A-Z_]+?)(?:_(\d+))?\}")
 #: A maximum written right after a grade, as in "{GRADE} out of 30" or "{GRADE} kati ya 30".
 FIXED_MAX = re.compile(r"\{GRADE(?:_\d+)?\}\s*(?:out of|kati ya|/)\s*(\d+)")
 MAX_ATTEMPTS = 20
+# Tries per template before a run gives up because no new text can be found.
+LAST_CHANCE = 500
 
 
 @dataclass(frozen=True)
@@ -280,7 +282,11 @@ def check_spans(example: dict) -> bool:
 
 
 def _new_example(
-    pool: list[Template], values: dict, rng: random.Random, seen_texts: set[str]
+    pool: list[Template],
+    values: dict,
+    rng: random.Random,
+    seen_texts: set[str],
+    tries: int = MAX_ATTEMPTS,
 ) -> dict | None:
     """Fill templates from one language and decision until the text is new.
 
@@ -293,7 +299,7 @@ def _new_example(
     so it is removed from ``pool`` once that text is taken.
     """
     order: list[Template] = []
-    for _ in range(max(MAX_ATTEMPTS, len(pool))):
+    for _ in range(max(tries, len(pool))):
         if not pool:
             return None
         if not order:
@@ -325,29 +331,38 @@ def generate(
         by_cell.setdefault((t.lang, t.decision), []).append(t)
 
     pools = {cell: list(ts) for cell, ts in by_cell.items()}
-    active, resting = list(pools), []
     rng = random.Random(seed)
     examples, seen_texts = [], set()
-    added_since_rest = False
+    # Kinds that found no new text since the last new example. A miss does not
+    # prove a kind is used up, so every kind stays eligible at its target share.
+    # Only when every kind has missed in a row does a much larger search decide
+    # whether the run can continue.
+    missed: set[tuple[str, str]] = set()
     while len(examples) < count:
-        if not active:
-            # Failed random draws do not prove a kind is used up, so give the
-            # resting kinds another turn, but only if the last turn made progress.
-            if not resting or not added_since_rest:
-                raise RuntimeError(
-                    f"Only {len(examples)} unique examples could be made; add more templates"
-                )
-            active, resting, added_since_rest = resting, [], False
-        weights = [LANGUAGE_SHARE[lang] * DECISION_SHARE[dec] for lang, dec in active]
-        cell = rng.choices(active, weights=weights)[0]
-        example = _new_example(pools[cell], values, rng, seen_texts)
+        cells = [cell for cell, pool in pools.items() if pool]
+        if cells and missed >= set(cells):
+            # Every kind missed in a row. Search much harder before giving up,
+            # since a few random misses do not prove that no new text is left.
+            example = None
+            for cell in cells:
+                tries = LAST_CHANCE * len(pools[cell])
+                example = _new_example(pools[cell], values, rng, seen_texts, tries)
+                if example is not None:
+                    break
+        elif cells:
+            weights = [LANGUAGE_SHARE[lang] * DECISION_SHARE[dec] for lang, dec in cells]
+            cell = rng.choices(cells, weights=weights)[0]
+            example = _new_example(pools[cell], values, rng, seen_texts)
+            if example is None:
+                missed.add(cell)
+                continue
+        else:
+            example = None
         if example is None:
-            # Use the other kinds for now. A kind with no templates left is done.
-            active.remove(cell)
-            if pools[cell]:
-                resting.append(cell)
-            continue
-        added_since_rest = True
+            raise RuntimeError(
+                f"Only {len(examples)} unique examples could be made; add more templates"
+            )
+        missed.clear()
         seen_texts.add(example["text"])
         example = {"id": f"gen-{len(examples) + 1:05d}", **example}
         examples.append(example)
