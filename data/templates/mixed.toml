@@ -274,3 +274,71 @@ text = "Hii ni private: {STUDENT_NAME} ameniomba nimkumbushe kuhusu make-up CAT 
 id = "mixed-redact-confword-number-01"
 doc_label = "NONE"
 text = "Nimekupa private number ya {TITLE} {STAFF_NAME}, {PHONE}. Nisaidie kuandika message ya kuomba appointment."
+
+
+# National ID numbers and grades in everyday university requests.
+
+[[templates]]
+id = "mixed-redact-natid-bursary-01"
+doc_label = "NONE"
+text = "Nisaidie ku-fill bursary form ya {STUDENT_NAME}. ID number yake ni {NATIONAL_ID} na admission number ni {STUDENT_ID}. Ni sections gani bado zinahitaji documents?"
+
+[[templates]]
+id = "mixed-redact-natid-hostel-01"
+doc_label = "NONE"
+text = "Hostel office wanataka nithibitishe details zangu: jina {STUDENT_NAME}, ID number {NATIONAL_ID}. Niandikie email fupi kwa hostel manager."
+
+[[templates]]
+id = "mixed-redact-natid-attachment-01"
+doc_label = "NONE"
+text = "Niandikie introduction letter ya {STUDENT_NAME}, ID number {NATIONAL_ID}, kwa company ya attachment yake."
+
+[[templates]]
+id = "mixed-redact-natid-sha-01"
+doc_label = "NONE"
+text = "Nataka ku-register SHA. Jina ni {STUDENT_NAME} na ID number yangu ni {NATIONAL_ID}. Nielezee documents zingine nitahitaji kama student."
+
+[[templates]]
+id = "mixed-redact-grade-feedback-01"
+doc_label = "NONE"
+text = "{STUDENT_NAME} alipata {GRADE} out of 70 kwa {COURSE} exam. Mwandikie feedback fupi ya kumtia moyo."
+
+[[templates]]
+id = "mixed-redact-grade-remark-01"
+doc_label = "NONE"
+text = "Update class list: {STUDENT_NAME} ({STUDENT_ID}) sasa ana {GRADE} out of 30 kwa {COURSE} CAT baada ya remarking. Andika note fupi kwa exams office."
+
+[[templates]]
+id = "mixed-redact-grade-compare-01"
+doc_label = "NONE"
+text = "Kwa {COURSE}, {STUDENT_NAME} amepata {GRADE} out of 30 na {STUDENT_NAME_2} amepata {GRADE_2} out of 30. Nipe comment fupi kwa kila mmoja."
+
+[[templates]]
+id = "mixed-redact-grade-sms-01"
+doc_label = "NONE"
+text = "Mtumie {STUDENT_NAME} text kwa {PHONE} umwambie assignment yake ya {COURSE} ilipata {GRADE} out of 20."
+
+[[templates]]
+id = "mixed-redact-grade-transcript-01"
+doc_label = "NONE"
+text = "Transcript ya {STUDENT_NAME} inaonyesha {GRADE}% kwa {COURSE} lakini department records ni tofauti. Niandikie email kwa registrar waangalie."
+
+[[templates]]
+id = "mixed-block-conf-marklist-01"
+doc_label = "CONFIDENTIAL_INTERNAL"
+text = "Hizi ni {COURSE} exam marks za kila student, pamoja na {STUDENT_NAME} aliyepata {GRADE} out of 70, kabla board of examiners hawajazi-approve. Ni nani wako na risk ya ku-fail?"
+
+[[templates]]
+id = "mixed-redact-email-reference-01"
+doc_label = "NONE"
+text = "Niandikie reference request kwa {TITLE} {STAFF_NAME} kupitia {EMAIL} ya postgraduate application yangu. Taja kuwa nilifanya {COURSE} naye."
+
+[[templates]]
+id = "mixed-redact-email-group-01"
+doc_label = "NONE"
+text = "Mkumbushe {STUDENT_NAME} ({EMAIL}) na {STUDENT_NAME_2} kwamba slides za group presentation ya {COURSE} ziko due leo usiku."
+
+[[templates]]
+id = "mixed-redact-email-apology-01"
+doc_label = "NONE"
+text = "Tuma apology email kwa {EMAIL} juu nilikosa {COURSE} CAT, na u-copy class rep wetu, {STUDENT_NAME}. Iwe fupi."

@@ -284,3 +284,76 @@ text = "This is between us: {STUDENT_NAME}, admission number {STUDENT_ID}, wants
 id = "en-redact-confword-email-01"
 doc_label = "NONE"
 text = "This is my private email, {EMAIL}. Write a short message to my {COURSE} lecturer asking them to send the class notes there."
+
+
+# National ID numbers and grades in everyday university requests.
+
+[[templates]]
+id = "en-redact-natid-bursary-01"
+doc_label = "NONE"
+text = "Help me fill in the bursary form for {STUDENT_NAME}. Their national ID number is {NATIONAL_ID} and admission number {STUDENT_ID}. Which sections still need supporting documents?"
+
+[[templates]]
+id = "en-redact-natid-hostel-01"
+doc_label = "NONE"
+text = "The hostel office wants my details confirmed: name {STUDENT_NAME}, ID number {NATIONAL_ID}. Write a short email to the hostel manager with these."
+
+[[templates]]
+id = "en-redact-natid-attachment-01"
+doc_label = "NONE"
+text = "Draft a letter introducing {STUDENT_NAME}, ID number {NATIONAL_ID}, to the company where they will do their industrial attachment."
+
+[[templates]]
+id = "en-redact-natid-sha-01"
+doc_label = "NONE"
+text = "I am {STUDENT_NAME} and I want to register for Social Health Authority cover. My ID number is {NATIONAL_ID}. What other documents will I need as a student?"
+
+[[templates]]
+id = "en-redact-natid-payroll-01"
+doc_label = "NONE"
+text = "Our department needs to confirm {TITLE} {STAFF_NAME}'s identity for the payroll. Their ID number is {NATIONAL_ID}. Write a short confirmation letter."
+
+[[templates]]
+id = "en-redact-grade-feedback-01"
+doc_label = "NONE"
+text = "{STUDENT_NAME} scored {GRADE} out of 70 in the {COURSE} exam. Write them a short, encouraging feedback note."
+
+[[templates]]
+id = "en-redact-grade-remark-01"
+doc_label = "NONE"
+text = "Update the class list: {STUDENT_NAME} ({STUDENT_ID}) now has {GRADE} out of 30 for the {COURSE} CAT after the remark. Write a short note to the exams office about the change."
+
+[[templates]]
+id = "en-redact-grade-compare-01"
+doc_label = "NONE"
+text = "In {COURSE}, {STUDENT_NAME} got {GRADE} out of 30 and {STUDENT_NAME_2} got {GRADE_2} out of 30. Write a short comment for each of them."
+
+[[templates]]
+id = "en-redact-grade-sms-01"
+doc_label = "NONE"
+text = "Write a text message to {STUDENT_NAME} on {PHONE} letting them know their {COURSE} assignment was marked {GRADE} out of 20."
+
+[[templates]]
+id = "en-redact-grade-transcript-01"
+doc_label = "NONE"
+text = "{STUDENT_NAME}'s transcript shows {GRADE}% in {COURSE}, but the department records say otherwise. Draft an email to the registrar asking them to check."
+
+[[templates]]
+id = "en-block-conf-marklist-01"
+doc_label = "CONFIDENTIAL_INTERNAL"
+text = "Here are the {COURSE} exam marks for every student, including {STUDENT_NAME} with {GRADE} out of 70, before the board of examiners has approved them. Who is likely to fail?"
+
+[[templates]]
+id = "en-redact-email-reference-01"
+doc_label = "NONE"
+text = "Please write a reference request to {TITLE} {STAFF_NAME} at {EMAIL} for my postgraduate application. Mention that I took {COURSE} with them."
+
+[[templates]]
+id = "en-redact-email-group-01"
+doc_label = "NONE"
+text = "Send a reminder to {STUDENT_NAME} ({EMAIL}) and {STUDENT_NAME_2} that our {COURSE} group presentation slides are due tonight."
+
+[[templates]]
+id = "en-redact-email-forward-01"
+doc_label = "NONE"
+text = "Forward my apology for missing the {COURSE} CAT to {EMAIL} and copy my class rep, {STUDENT_NAME}. Keep it short."

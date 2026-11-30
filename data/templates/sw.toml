@@ -263,3 +263,71 @@ text = "Hii ni namba ya simu ya binafsi ya {TITLE} {STAFF_NAME}, {PHONE}. Nisaid
 id = "sw-redact-confword-appeal-01"
 doc_label = "NONE"
 text = "Hili ni siri kati yetu: {STUDENT_NAME}, nambari ya usajili {STUDENT_ID}, anahitaji msaada wa kuandika rufaa kuhusu matokeo ya mtihani wa {COURSE}. Mwandikie."
+
+
+# Nambari za kitambulisho na alama katika maombi ya kawaida ya chuo.
+
+[[templates]]
+id = "sw-redact-natid-bursary-01"
+doc_label = "NONE"
+text = "Nisaidie kujaza fomu ya bursary ya {STUDENT_NAME}. Nambari yake ya kitambulisho ni {NATIONAL_ID} na nambari ya usajili ni {STUDENT_ID}. Ni sehemu zipi bado zinahitaji vyeti?"
+
+[[templates]]
+id = "sw-redact-natid-hostel-01"
+doc_label = "NONE"
+text = "Ofisi ya mabweni inataka nithibitishe taarifa zangu: jina {STUDENT_NAME}, nambari ya kitambulisho {NATIONAL_ID}. Niandikie barua pepe fupi kwa msimamizi wa mabweni."
+
+[[templates]]
+id = "sw-redact-natid-attachment-01"
+doc_label = "NONE"
+text = "Andika barua ya kumtambulisha {STUDENT_NAME}, mwenye kitambulisho nambari {NATIONAL_ID}, kwa kampuni atakakofanyia mafunzo ya vitendo."
+
+[[templates]]
+id = "sw-redact-natid-loan-01"
+doc_label = "NONE"
+text = "Nambari ya kitambulisho ya {TITLE} {STAFF_NAME} ni {NATIONAL_ID}. Nisaidie kuandika barua ya kuthibitisha ajira yake kwa ajili ya mkopo wa benki."
+
+[[templates]]
+id = "sw-redact-grade-feedback-01"
+doc_label = "NONE"
+text = "{STUDENT_NAME} alipata {GRADE} kati ya 70 katika mtihani wa {COURSE}. Mwandikie ujumbe mfupi wa kumtia moyo."
+
+[[templates]]
+id = "sw-redact-grade-remark-01"
+doc_label = "NONE"
+text = "Rekebisha orodha ya darasa: {STUDENT_NAME} ({STUDENT_ID}) sasa ana {GRADE} kati ya 30 kwenye CAT ya {COURSE} baada ya kusahihishwa upya. Andika taarifa fupi kwa ofisi ya mitihani."
+
+[[templates]]
+id = "sw-redact-grade-compare-01"
+doc_label = "NONE"
+text = "Katika {COURSE}, {STUDENT_NAME} alipata {GRADE} kati ya 30 na {STUDENT_NAME_2} alipata {GRADE_2} kati ya 30. Andika maoni mafupi kwa kila mmoja."
+
+[[templates]]
+id = "sw-redact-grade-sms-01"
+doc_label = "NONE"
+text = "Mtumie {STUDENT_NAME} ujumbe kwa {PHONE} umjulishe kuwa kazi yake ya {COURSE} imesahihishwa na amepata {GRADE} kati ya 20."
+
+[[templates]]
+id = "sw-redact-grade-transcript-01"
+doc_label = "NONE"
+text = "Nakala ya matokeo ya {STUDENT_NAME} inaonyesha {GRADE}% katika {COURSE}, lakini rekodi za idara zinaonyesha tofauti. Niandikie barua pepe kwa msajili aikague."
+
+[[templates]]
+id = "sw-block-conf-marklist-01"
+doc_label = "CONFIDENTIAL_INTERNAL"
+text = "Hizi ni alama za mtihani wa {COURSE} za kila mwanafunzi, ikiwemo {STUDENT_NAME} aliyepata {GRADE} kati ya 70, kabla bodi ya watahini haijaziidhinisha. Ni nani wana uwezekano wa kufeli?"
+
+[[templates]]
+id = "sw-redact-email-reference-01"
+doc_label = "NONE"
+text = "Niandikie ombi la barua ya mapendekezo kwa {TITLE} {STAFF_NAME} kupitia {EMAIL} kwa ajili ya maombi yangu ya shahada ya uzamili. Taja kuwa nilisoma {COURSE} chini yake."
+
+[[templates]]
+id = "sw-redact-email-group-01"
+doc_label = "NONE"
+text = "Mkumbushe {STUDENT_NAME} ({EMAIL}) na {STUDENT_NAME_2} kwamba slaidi za wasilisho la kikundi chetu la {COURSE} zinatakiwa leo usiku."
+
+[[templates]]
+id = "sw-redact-email-apology-01"
+doc_label = "NONE"
+text = "Tuma barua pepe ya kuomba radhi kwa kukosa CAT ya {COURSE} kwa {EMAIL}, na umnakili kiongozi wa darasa letu, {STUDENT_NAME}. Iwe fupi."
