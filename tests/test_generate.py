@@ -1,18 +1,23 @@
 import json
 import random
+from collections import Counter
 from pathlib import Path
 
 import pytest
 
 from mlinzi.generate import (
     DATA_DIR,
+    DECISION_SHARE,
+    LANGUAGE_SHARE,
     Template,
+    balance_warnings,
     check_spans,
     count_word,
     decide,
     decisions_below_target,
     fill,
     generate,
+    languages_short_of,
     load_templates,
     load_values,
 )
@@ -153,6 +158,121 @@ def test_decisions_below_target_are_reported():
     assert set(decisions_below_target(examples)) == {"Allow", "Block"}
     balanced = [{"decision": d} for d in ["Allow"] * 35 + ["Redact"] * 40 + ["Block"] * 25]
     assert decisions_below_target(balanced) == {}
+
+
+def test_decisions_below_target_cutoff():
+    at_cutoff = [{"decision": d} for d in ["Allow"] * 40 + ["Redact"] * 35 + ["Block"] * 25]
+    assert decisions_below_target(at_cutoff) == {}
+    beyond = [{"decision": d} for d in ["Allow"] * 41 + ["Redact"] * 34 + ["Block"] * 25]
+    assert set(decisions_below_target(beyond)) == {"Redact"}
+
+
+def test_used_up_kind_does_not_stop_the_others():
+    templates = [
+        make("Explain recursion.", id="en-allow-x"),
+        make("Review this exam, tafadhali.", "EXAM_CONTENT", "mixed", "mixed-block-x"),
+    ]
+    examples = generate(2, seed=4, templates=templates, values={})
+    assert sorted(e["decision"] for e in examples) == ["Allow", "Block"]
+    with pytest.raises(RuntimeError):
+        generate(3, seed=4, templates=templates, values={})
+
+
+def test_every_template_gets_a_turn_before_a_kind_is_used_up():
+    templates = [make(f"Question {i}.", id=f"en-allow-{i}") for i in range(3)]
+    examples = generate(3, seed=718, templates=templates, values={})
+    assert sorted(e["text"] for e in examples) == ["Question 0.", "Question 1.", "Question 2."]
+    with pytest.raises(RuntimeError):
+        generate(4, seed=718, templates=templates, values={})
+
+
+def test_a_kind_that_misses_once_stays_in_use():
+    templates = [
+        make("Revise {COURSE}.", id="en-allow-course"),
+        make("Exam {COURSE}, {MAX_MARKS} or {MAX_MARKS_2}.", "EXAM_CONTENT", id="en-block"),
+    ]
+    examples = generate(120, seed=0, templates=templates, values=VALUES)
+    # Each course code with and without its space: every Allow text gets used.
+    allow = [e for e in examples if e["decision"] == "Allow"]
+    assert len(allow) == 2 * len(VALUES["course_codes"])
+
+
+def test_deeper_search_finds_texts_a_quick_search_misses(monkeypatch):
+    import mlinzi.generate as gen
+
+    deep_finds = []
+    quick_search = gen._new_example
+
+    def spy(pool, values, rng, seen_texts, tries=gen.MAX_ATTEMPTS):
+        example = quick_search(pool, values, rng, seen_texts, tries)
+        if tries > gen.MAX_ATTEMPTS:
+            deep_finds.append(example is not None)
+        return example
+
+    monkeypatch.setattr(gen, "_new_example", spy)
+    templates = [make("Revise {COURSE}.", id="en-allow-course")]
+    # Each course code with and without its space.
+    possible = 2 * len(VALUES["course_codes"])
+    examples = generate(possible, seed=128, templates=templates, values=VALUES)
+    assert len({e["text"] for e in examples}) == possible
+    assert any(deep_finds)
+    with pytest.raises(RuntimeError, match="may be left"):
+        generate(possible + 1, seed=128, templates=templates, values=VALUES)
+
+
+def test_error_says_when_every_template_is_used():
+    templates = [make("Explain recursion.", id="en-allow-x")]
+    with pytest.raises(RuntimeError, match="every template has been used"):
+        generate(2, seed=0, templates=templates, values={})
+
+
+def test_languages_short_of_a_decision():
+    en = [{"lang": "en", "decision": d} for d in ["Allow"] * 35 + ["Redact"] * 40 + ["Block"] * 25]
+    sw = [{"lang": "sw", "decision": d} for d in ["Allow"] * 25 + ["Redact"] * 50 + ["Block"] * 25]
+    assert languages_short_of(en + sw, "Allow") == ["sw"]
+    assert languages_short_of(en + sw, "Redact") == []
+
+
+def test_each_language_is_checked_on_its_own():
+    def rows(lang, allow, redact, block):
+        return [
+            {"lang": lang, "decision": d}
+            for d in ["Allow"] * allow + ["Redact"] * redact + ["Block"] * block
+        ]
+
+    # Block is 22% overall, within 5 points, but 19% in mixed.
+    examples = rows("en", 35, 37, 28) + rows("sw", 35, 39, 26) + rows("mixed", 35, 46, 19)
+    assert balance_warnings(examples) == ["Warning: Block is 19.0% of mixed examples (target 25%)."]
+
+
+def test_cli_prints_language_warnings(monkeypatch, capsys, tmp_path):
+    import mlinzi.generate as gen
+
+    mixed = [{"id": "m", "lang": "mixed", "text": "x", "decision": "Redact"}]
+    monkeypatch.setattr(gen, "generate", lambda count, seed: mixed)
+    gen.main(["--count", "1", "--out", str(tmp_path / "out.jsonl")])
+    out = capsys.readouterr().out
+    assert "Warning: Allow is 0.0% of mixed examples (target 35%)." in out
+
+
+def test_default_templates_keep_each_language_mix():
+    for seed in range(10):
+        examples = generate(960, seed=seed)
+        assert balance_warnings(examples) == [], seed
+
+
+def test_larger_run_keeps_the_ids_of_a_smaller_run():
+    smaller = generate(600, seed=42)
+    larger = generate(960, seed=42)
+    assert larger[: len(smaller)] == smaller
+
+
+def test_default_templates_meet_target_shares():
+    examples = generate(960, seed=42)
+    for key, targets in (("lang", LANGUAGE_SHARE), ("decision", DECISION_SHARE)):
+        counts = Counter(e[key] for e in examples)
+        for name, target in targets.items():
+            assert abs(counts[name] / len(examples) - target) <= 0.05, (name, counts)
 
 
 def test_value_formats():

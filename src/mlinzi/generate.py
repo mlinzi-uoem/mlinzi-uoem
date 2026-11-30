@@ -50,6 +50,9 @@ PLACEHOLDER = re.compile(r"\{([A-Z_]+?)(?:_(\d+))?\}")
 #: A maximum written right after a grade, as in "{GRADE} out of 30" or "{GRADE} kati ya 30".
 FIXED_MAX = re.compile(r"\{GRADE(?:_\d+)?\}\s*(?:out of|kati ya|/)\s*(\d+)")
 MAX_ATTEMPTS = 20
+# After a miss, a language and decision gets a deeper search of this many tries
+# per template before it is set aside for the rest of the run.
+DEEP_SEARCH = 2000
 
 
 @dataclass(frozen=True)
@@ -279,11 +282,36 @@ def check_spans(example: dict) -> bool:
     return all(count_word(value, example["text"]) > 0 for value, _ in example["spans"])
 
 
-def _pick_template(by_cell: dict, rng: random.Random) -> Template:
-    cells = list(by_cell)
-    weights = [LANGUAGE_SHARE[lang] * DECISION_SHARE[dec] for lang, dec in cells]
-    lang_dec = rng.choices(cells, weights=weights)[0]
-    return rng.choice(by_cell[lang_dec])
+def _new_example(
+    pool: list[Template],
+    values: dict,
+    rng: random.Random,
+    seen_texts: set[str],
+    tries: int = MAX_ATTEMPTS,
+) -> dict | None:
+    """Fill templates from one language and decision until the text is new.
+
+    Retrying within the same language and decision keeps the shares on target.
+    Picking a new language and decision after a duplicate would favor kinds
+    whose templates rarely repeat, such as Redact.
+
+    Templates are tried in shuffled rounds, so every template gets a turn
+    before giving up. A template without placeholders can only make one text,
+    so it is removed from ``pool`` once that text is taken.
+    """
+    order: list[Template] = []
+    for _ in range(max(tries, len(pool))):
+        if not pool:
+            return None
+        if not order:
+            order = rng.sample(pool, len(pool))
+        template = order.pop()
+        example = fill(template, values, rng)
+        if not template.placeholders:
+            pool.remove(template)
+        if example is not None and example["text"] not in seen_texts:
+            return example
+    return None
 
 
 def generate(
@@ -303,25 +331,54 @@ def generate(
     for t in templates:
         by_cell.setdefault((t.lang, t.decision), []).append(t)
 
+    pools = {cell: list(ts) for cell, ts in by_cell.items()}
     rng = random.Random(seed)
     examples, seen_texts = [], set()
-    attempts = 0
+    # Kinds whose deep search found no new text. Random search cannot prove
+    # that no new text is left, but after DEEP_SEARCH tries per template any
+    # text that is left is very unlikely to be found.
+    set_aside: set[tuple[str, str]] = set()
+    shares = {
+        lang_dec: LANGUAGE_SHARE[lang_dec[0]] * DECISION_SHARE[lang_dec[1]] for lang_dec in pools
+    }
+    total = sum(shares.values())
+    made: Counter[tuple[str, str]] = Counter()
     while len(examples) < count:
-        attempts += 1
-        if attempts > count * MAX_ATTEMPTS:
+        cells = [cell for cell, pool in pools.items() if pool and cell not in set_aside]
+        if not cells:
+            if not any(pools.values()):
+                reason = "every template has been used"
+            else:
+                reason = (
+                    f"no new text was found after {DEEP_SEARCH} tries per template, "
+                    "though a few may be left"
+                )
             raise RuntimeError(
-                f"Only {len(examples)} unique examples could be made; add more templates"
+                f"Only {len(examples)} unique examples could be made: {reason}. "
+                "Add more templates or ask for fewer examples."
             )
-        example = fill(_pick_template(by_cell, rng), values, rng)
-        if example is None or example["text"] in seen_texts:
+        # Fill the language and decision furthest below its target count, so
+        # every language keeps the decision mix instead of drifting by chance.
+        target = len(examples) + 1
+        cell = max(cells, key=lambda c: (shares[c] / total * target - made[c], rng.random()))
+        pool = pools[cell]
+        example = _new_example(pool, values, rng, seen_texts)
+        if example is None:
+            # A quick miss happens often near the end; search deeper right away
+            # so this kind keeps its share while the others are still producing.
+            example = _new_example(pool, values, rng, seen_texts, DEEP_SEARCH * len(pool))
+        if example is None:
+            set_aside.add(cell)
             continue
         seen_texts.add(example["text"])
-        example = {"id": f"gen-{len(examples) + 1:05d}", **example}
-        examples.append(example)
+        made[cell] += 1
+        # Ids follow generation order, so a larger run with the same seed keeps
+        # every id of a smaller run on the same text. Training shuffles the data.
+        examples.append({"id": f"gen-{len(examples) + 1:05d}", **example})
     return examples
 
 
-def decisions_below_target(examples: list[dict], tolerance: float = 0.10) -> dict[str, float]:
+def decisions_below_target(examples: list[dict], tolerance: float = 0.05) -> dict[str, float]:
     """Decisions whose share is more than ``tolerance`` below the target.
 
     This happens when there are too few templates of a kind to make enough
@@ -329,7 +386,43 @@ def decisions_below_target(examples: list[dict], tolerance: float = 0.10) -> dic
     """
     counts = Counter(e["decision"] for e in examples)
     shares = {d: counts[d] / len(examples) for d in DECISION_SHARE}
-    return {d: s for d, s in shares.items() if DECISION_SHARE[d] - s > tolerance}
+    # Rounding stops float error from flagging a share exactly at the cutoff.
+    return {d: s for d, s in shares.items() if round(DECISION_SHARE[d] - s, 9) > tolerance}
+
+
+def languages_short_of(examples: list[dict], decision: str, tolerance: float = 0.05) -> list[str]:
+    """Languages in which ``decision`` is more than ``tolerance`` below its target.
+
+    Each language keeps the same decision mix, so the language of a text does
+    not hint at the decision.
+    """
+    short = []
+    for lang in LANGUAGE_SHARE:
+        in_lang = [e for e in examples if e["lang"] == lang]
+        if not in_lang:
+            continue
+        share = sum(e["decision"] == decision for e in in_lang) / len(in_lang)
+        if round(DECISION_SHARE[decision] - share, 9) > tolerance:
+            short.append(lang)
+    return short
+
+
+def balance_warnings(examples: list[dict], tolerance: float = 0.05) -> list[str]:
+    """Describe every decision share more than ``tolerance`` below its target,
+    overall and within each language, checked separately."""
+    lines = [
+        f"Warning: {name} is {share:.1%} of all examples (target {DECISION_SHARE[name]:.0%})."
+        for name, share in decisions_below_target(examples, tolerance).items()
+    ]
+    for name in DECISION_SHARE:
+        for lang in languages_short_of(examples, name, tolerance):
+            in_lang = [e for e in examples if e["lang"] == lang]
+            share = sum(e["decision"] == name for e in in_lang) / len(in_lang)
+            lines.append(
+                f"Warning: {name} is {share:.1%} of {lang} examples "
+                f"(target {DECISION_SHARE[name]:.0%})."
+            )
+    return lines
 
 
 def write_jsonl(examples: list[dict], path: Path) -> None:
@@ -354,11 +447,8 @@ def main(argv: list[str] | None = None) -> None:
     print(f"Wrote {len(examples)} examples to {args.out}")
     print("Languages:", ", ".join(f"{k} {v}" for k, v in sorted(langs.items())))
     print("Decisions:", ", ".join(f"{k} {v}" for k, v in sorted(decisions.items())))
-    for name, share in decisions_below_target(examples).items():
-        print(
-            f"Warning: {name} is {share:.0%} of the examples (target "
-            f"{DECISION_SHARE[name]:.0%}). Add more {name} templates."
-        )
+    for line in balance_warnings(examples):
+        print(line)
 
 
 if __name__ == "__main__":
