@@ -338,6 +338,11 @@ def generate(
     # that no new text is left, but after DEEP_SEARCH tries per template any
     # text that is left is very unlikely to be found.
     set_aside: set[tuple[str, str]] = set()
+    shares = {
+        lang_dec: LANGUAGE_SHARE[lang_dec[0]] * DECISION_SHARE[lang_dec[1]] for lang_dec in pools
+    }
+    total = sum(shares.values())
+    made: Counter[tuple[str, str]] = Counter()
     while len(examples) < count:
         cells = [cell for cell, pool in pools.items() if pool and cell not in set_aside]
         if not cells:
@@ -352,8 +357,10 @@ def generate(
                 f"Only {len(examples)} unique examples could be made: {reason}. "
                 "Add more templates or ask for fewer examples."
             )
-        weights = [LANGUAGE_SHARE[lang] * DECISION_SHARE[dec] for lang, dec in cells]
-        cell = rng.choices(cells, weights=weights)[0]
+        # Fill the language and decision furthest below its target count, so
+        # every language keeps the decision mix instead of drifting by chance.
+        target = len(examples) + 1
+        cell = max(cells, key=lambda c: (shares[c] / total * target - made[c], rng.random()))
         pool = pools[cell]
         example = _new_example(pool, values, rng, seen_texts)
         if example is None:
@@ -364,9 +371,11 @@ def generate(
             set_aside.add(cell)
             continue
         seen_texts.add(example["text"])
-        example = {"id": f"gen-{len(examples) + 1:05d}", **example}
+        made[cell] += 1
         examples.append(example)
-    return examples
+    # Shuffle so the order of the file does not follow the filling pattern.
+    rng.shuffle(examples)
+    return [{"id": f"gen-{i:05d}", **example} for i, example in enumerate(examples, start=1)]
 
 
 def decisions_below_target(examples: list[dict], tolerance: float = 0.05) -> dict[str, float]:
@@ -385,8 +394,7 @@ def languages_short_of(examples: list[dict], decision: str, tolerance: float = 0
     """Languages in which ``decision`` is more than ``tolerance`` below its target.
 
     Each language keeps the same decision mix, so the language of a text does
-    not hint at the decision. A shortfall is fixed by adding templates in these
-    languages, not by taking examples from another language.
+    not hint at the decision.
     """
     short = []
     for lang in LANGUAGE_SHARE:
@@ -397,6 +405,24 @@ def languages_short_of(examples: list[dict], decision: str, tolerance: float = 0
         if round(DECISION_SHARE[decision] - share, 9) > tolerance:
             short.append(lang)
     return short
+
+
+def balance_warnings(examples: list[dict], tolerance: float = 0.05) -> list[str]:
+    """Describe every decision share more than ``tolerance`` below its target,
+    overall and within each language, checked separately."""
+    lines = [
+        f"Warning: {name} is {share:.0%} of all examples (target {DECISION_SHARE[name]:.0%})."
+        for name, share in decisions_below_target(examples, tolerance).items()
+    ]
+    for name in DECISION_SHARE:
+        for lang in languages_short_of(examples, name, tolerance):
+            in_lang = [e for e in examples if e["lang"] == lang]
+            share = sum(e["decision"] == name for e in in_lang) / len(in_lang)
+            lines.append(
+                f"Warning: {name} is {share:.0%} of {lang} examples "
+                f"(target {DECISION_SHARE[name]:.0%})."
+            )
+    return lines
 
 
 def write_jsonl(examples: list[dict], path: Path) -> None:
@@ -421,13 +447,8 @@ def main(argv: list[str] | None = None) -> None:
     print(f"Wrote {len(examples)} examples to {args.out}")
     print("Languages:", ", ".join(f"{k} {v}" for k, v in sorted(langs.items())))
     print("Decisions:", ", ".join(f"{k} {v}" for k, v in sorted(decisions.items())))
-    for name, share in decisions_below_target(examples).items():
-        languages = ", ".join(languages_short_of(examples, name)) or "any language"
-        print(
-            f"Warning: {name} is {share:.0%} of the examples (target "
-            f"{DECISION_SHARE[name]:.0%}). Each language keeps the same decision mix, "
-            f"so add more {name} templates in: {languages}."
-        )
+    for line in balance_warnings(examples):
+        print(line)
 
 
 if __name__ == "__main__":

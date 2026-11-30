@@ -10,6 +10,7 @@ from mlinzi.generate import (
     DECISION_SHARE,
     LANGUAGE_SHARE,
     Template,
+    balance_warnings,
     check_spans,
     count_word,
     decide,
@@ -230,6 +231,34 @@ def test_languages_short_of_a_decision():
     sw = [{"lang": "sw", "decision": d} for d in ["Allow"] * 25 + ["Redact"] * 50 + ["Block"] * 25]
     assert languages_short_of(en + sw, "Allow") == ["sw"]
     assert languages_short_of(en + sw, "Redact") == []
+
+
+def test_each_language_is_checked_on_its_own():
+    def rows(lang, allow, redact, block):
+        return [
+            {"lang": lang, "decision": d}
+            for d in ["Allow"] * allow + ["Redact"] * redact + ["Block"] * block
+        ]
+
+    # Block is 22% overall, within 5 points, but 19% in mixed.
+    examples = rows("en", 35, 37, 28) + rows("sw", 35, 39, 26) + rows("mixed", 35, 46, 19)
+    assert balance_warnings(examples) == ["Warning: Block is 19% of mixed examples (target 25%)."]
+
+
+def test_cli_prints_language_warnings(monkeypatch, capsys, tmp_path):
+    import mlinzi.generate as gen
+
+    mixed = [{"id": "m", "lang": "mixed", "text": "x", "decision": "Redact"}]
+    monkeypatch.setattr(gen, "generate", lambda count, seed: mixed)
+    gen.main(["--count", "1", "--out", str(tmp_path / "out.jsonl")])
+    out = capsys.readouterr().out
+    assert "Warning: Allow is 0% of mixed examples (target 35%)." in out
+
+
+def test_default_templates_keep_each_language_mix():
+    for seed in range(10):
+        examples = generate(960, seed=seed)
+        assert balance_warnings(examples) == [], seed
 
 
 def test_default_templates_meet_target_shares():
