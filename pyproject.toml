@@ -18,6 +18,11 @@ authors = [
 # Runtime dependencies are added as each component is built.
 dependencies = []
 
+[project.optional-dependencies]
+# Baselines the trained models are compared with. Presidio also needs the spaCy
+# model: python -m spacy download en_core_web_lg
+baselines = ["presidio-analyzer>=2.2.366"]
+
 [dependency-groups]
 dev = [
   "pytest>=9.2",

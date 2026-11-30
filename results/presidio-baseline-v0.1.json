@@ -1,0 +1,77 @@
+{
+  "method": "Microsoft Presidio (default English spaCy model plus Kenyan phone numbers)",
+  "presidio_analyzer_version": "2.2.366",
+  "spacy_model": "en_core_web_lg 3.8.0",
+  "dataset_version": "v0.1",
+  "code_commit": "6148386",
+  "date": "2026-11-30",
+  "examples": 600,
+  "matching": "a detection counts if it overlaps a labeled detail of the same kind",
+  "spans": {
+    "by_label": {
+      "NAME": {
+        "precision": 0.1842,
+        "recall": 0.8984,
+        "f1": 0.3057,
+        "support": 246
+      },
+      "EMAIL": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 56
+      },
+      "PHONE": {
+        "precision": 0.9756,
+        "recall": 1.0,
+        "f1": 0.9877,
+        "support": 40
+      }
+    },
+    "not_covered_by_presidio": {
+      "GRADE": 28,
+      "NATIONAL_ID": 14,
+      "STUDENT_ID": 92
+    },
+    "covered_labels": {
+      "precision": 0.2444,
+      "recall": 0.9269,
+      "f1": 0.3868
+    },
+    "all_labels": {
+      "precision": 0.2444,
+      "recall": 0.666,
+      "f1": 0.3576
+    },
+    "by_language": {
+      "en": {
+        "precision": 0.9634,
+        "recall": 0.5852,
+        "f1": 0.7281
+      },
+      "mixed": {
+        "precision": 0.2202,
+        "recall": 0.5606,
+        "f1": 0.3162
+      },
+      "sw": {
+        "precision": 0.1264,
+        "recall": 0.8714,
+        "f1": 0.2208
+      }
+    }
+  },
+  "decisions": {
+    "accuracy": 0.5467,
+    "missed_share": 0.1655,
+    "safe_text_flagged_share": 0.5137,
+    "confusion": {
+      "Allow -> Allow": 89,
+      "Allow -> Redact": 94,
+      "Block -> Allow": 40,
+      "Block -> Redact": 109,
+      "Redact -> Allow": 29,
+      "Redact -> Redact": 239
+    }
+  }
+}

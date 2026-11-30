@@ -21,3 +21,33 @@ How to read this:
 - The patterns find every detail with a fixed format, but no names or grades, and they can never block exam papers or confidential documents. That is the gap the trained model has to close.
 - The perfect score on fixed-format details is partly expected: the synthetic data uses the same formats the patterns were written for. Real text will be messier. The fair comparison is on the hand-written test set, in the final evaluation.
 - Kiswahili scores lowest (recall 0.24), because more of the Kiswahili examples rely on names and confidential content rather than numbers.
+
+### Microsoft Presidio on v0.1 (`presidio-baseline-v0.1.json`)
+
+Presidio 2.2.366 with its default English spaCy model (`en_core_web_lg` 3.8.0), plus a recognizer for Kenyan phone numbers. Only the entities that match our labels are used: PERSON (student and staff names together), EMAIL_ADDRESS and PHONE_NUMBER. A detection counts if it overlaps a labeled detail of the same kind.
+
+| Measure | Score |
+|---|---|
+| Names: recall / precision | 0.90 / 0.18 |
+| Emails: F1 | 1.00 |
+| Phone numbers: F1 | 0.99 |
+| All sensitive details: recall | 0.67 |
+| Decisions correct | 54.7% |
+| Texts that needed Redact or Block but were allowed | 16.6% |
+| Safe texts wrongly flagged | 51.4% |
+
+How to read this:
+
+- Presidio finds most names, but most of what it calls a name is not one. In English its detections are 96% correct; in Kiswahili only 13%, because the English model reads ordinary Kiswahili phrases such as "barua ya" or "Haya ni majalada" as names.
+- As a result it flags half of all safe texts, which would make a redaction tool frustrating to use, and it still allows 17% of texts that needed action.
+- Presidio has nothing for admission numbers, Kenyan ID numbers or grades, and cannot block exam papers or confidential documents.
+
+## Comparison on v0.1
+
+| Method | All details found (recall) | Needed action but allowed | Safe texts flagged |
+|---|---|---|---|
+| Regex patterns | 0.42 | 54.9% | 0.0% |
+| Presidio | 0.67 | 16.6% | 51.4% |
+
+The patterns are precise but miss most details; Presidio finds more but flags too much, especially in Kiswahili. Neither can block. The trained model has to do better on both sides at once.
+
