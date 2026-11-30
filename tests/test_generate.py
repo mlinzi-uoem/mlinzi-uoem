@@ -158,6 +158,24 @@ def test_decisions_below_target_are_reported():
     assert decisions_below_target(balanced) == {}
 
 
+def test_decisions_below_target_cutoff():
+    at_cutoff = [{"decision": d} for d in ["Allow"] * 40 + ["Redact"] * 35 + ["Block"] * 25]
+    assert decisions_below_target(at_cutoff) == {}
+    beyond = [{"decision": d} for d in ["Allow"] * 41 + ["Redact"] * 34 + ["Block"] * 25]
+    assert set(decisions_below_target(beyond)) == {"Redact"}
+
+
+def test_used_up_kind_does_not_stop_the_others():
+    templates = [
+        make("Explain recursion.", id="en-allow-x"),
+        make("Review this exam, tafadhali.", "EXAM_CONTENT", "mixed", "mixed-block-x"),
+    ]
+    examples = generate(2, seed=4, templates=templates, values={})
+    assert sorted(e["decision"] for e in examples) == ["Allow", "Block"]
+    with pytest.raises(RuntimeError):
+        generate(3, seed=4, templates=templates, values={})
+
+
 def test_default_templates_meet_target_shares():
     examples = generate(960, seed=42)
     for key, targets in (("lang", LANGUAGE_SHARE), ("decision", DECISION_SHARE)):

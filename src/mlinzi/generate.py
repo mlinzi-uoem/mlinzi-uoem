@@ -313,19 +313,19 @@ def generate(
         by_cell.setdefault((t.lang, t.decision), []).append(t)
 
     cells = list(by_cell)
-    weights = [LANGUAGE_SHARE[lang] * DECISION_SHARE[dec] for lang, dec in cells]
     rng = random.Random(seed)
     examples, seen_texts = [], set()
-    misses = 0
     while len(examples) < count:
+        if not cells:
+            raise RuntimeError(
+                f"Only {len(examples)} unique examples could be made; add more templates"
+            )
+        weights = [LANGUAGE_SHARE[lang] * DECISION_SHARE[dec] for lang, dec in cells]
         cell = rng.choices(cells, weights=weights)[0]
         example = _new_example(by_cell[cell], values, rng, seen_texts)
         if example is None:
-            misses += 1
-            if misses > count:
-                raise RuntimeError(
-                    f"Only {len(examples)} unique examples could be made; add more templates"
-                )
+            # This language and decision has run out of new texts; use the others.
+            cells.remove(cell)
             continue
         seen_texts.add(example["text"])
         example = {"id": f"gen-{len(examples) + 1:05d}", **example}
@@ -341,7 +341,8 @@ def decisions_below_target(examples: list[dict], tolerance: float = 0.05) -> dic
     """
     counts = Counter(e["decision"] for e in examples)
     shares = {d: counts[d] / len(examples) for d in DECISION_SHARE}
-    return {d: s for d, s in shares.items() if DECISION_SHARE[d] - s > tolerance}
+    # Rounding stops float error from flagging a share exactly at the cutoff.
+    return {d: s for d, s in shares.items() if round(DECISION_SHARE[d] - s, 9) > tolerance}
 
 
 def write_jsonl(examples: list[dict], path: Path) -> None:
