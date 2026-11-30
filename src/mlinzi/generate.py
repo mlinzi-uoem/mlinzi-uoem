@@ -279,11 +279,20 @@ def check_spans(example: dict) -> bool:
     return all(count_word(value, example["text"]) > 0 for value, _ in example["spans"])
 
 
-def _pick_template(by_cell: dict, rng: random.Random) -> Template:
-    cells = list(by_cell)
-    weights = [LANGUAGE_SHARE[lang] * DECISION_SHARE[dec] for lang, dec in cells]
-    lang_dec = rng.choices(cells, weights=weights)[0]
-    return rng.choice(by_cell[lang_dec])
+def _new_example(
+    templates: list[Template], values: dict, rng: random.Random, seen_texts: set[str]
+) -> dict | None:
+    """Fill templates from one language and decision until the text is new.
+
+    Retrying within the same language and decision keeps the shares on target.
+    Picking a new language and decision after a duplicate would favor kinds
+    whose templates rarely repeat, such as Redact.
+    """
+    for _ in range(MAX_ATTEMPTS):
+        example = fill(rng.choice(templates), values, rng)
+        if example is not None and example["text"] not in seen_texts:
+            return example
+    return None
 
 
 def generate(
@@ -303,17 +312,20 @@ def generate(
     for t in templates:
         by_cell.setdefault((t.lang, t.decision), []).append(t)
 
+    cells = list(by_cell)
+    weights = [LANGUAGE_SHARE[lang] * DECISION_SHARE[dec] for lang, dec in cells]
     rng = random.Random(seed)
     examples, seen_texts = [], set()
-    attempts = 0
+    misses = 0
     while len(examples) < count:
-        attempts += 1
-        if attempts > count * MAX_ATTEMPTS:
-            raise RuntimeError(
-                f"Only {len(examples)} unique examples could be made; add more templates"
-            )
-        example = fill(_pick_template(by_cell, rng), values, rng)
-        if example is None or example["text"] in seen_texts:
+        cell = rng.choices(cells, weights=weights)[0]
+        example = _new_example(by_cell[cell], values, rng, seen_texts)
+        if example is None:
+            misses += 1
+            if misses > count:
+                raise RuntimeError(
+                    f"Only {len(examples)} unique examples could be made; add more templates"
+                )
             continue
         seen_texts.add(example["text"])
         example = {"id": f"gen-{len(examples) + 1:05d}", **example}
@@ -321,7 +333,7 @@ def generate(
     return examples
 
 
-def decisions_below_target(examples: list[dict], tolerance: float = 0.10) -> dict[str, float]:
+def decisions_below_target(examples: list[dict], tolerance: float = 0.05) -> dict[str, float]:
     """Decisions whose share is more than ``tolerance`` below the target.
 
     This happens when there are too few templates of a kind to make enough

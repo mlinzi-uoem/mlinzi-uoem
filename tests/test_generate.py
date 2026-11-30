@@ -1,11 +1,14 @@
 import json
 import random
+from collections import Counter
 from pathlib import Path
 
 import pytest
 
 from mlinzi.generate import (
     DATA_DIR,
+    DECISION_SHARE,
+    LANGUAGE_SHARE,
     Template,
     check_spans,
     count_word,
@@ -153,6 +156,14 @@ def test_decisions_below_target_are_reported():
     assert set(decisions_below_target(examples)) == {"Allow", "Block"}
     balanced = [{"decision": d} for d in ["Allow"] * 35 + ["Redact"] * 40 + ["Block"] * 25]
     assert decisions_below_target(balanced) == {}
+
+
+def test_default_templates_meet_target_shares():
+    examples = generate(960, seed=42)
+    for key, targets in (("lang", LANGUAGE_SHARE), ("decision", DECISION_SHARE)):
+        counts = Counter(e[key] for e in examples)
+        for name, target in targets.items():
+            assert abs(counts[name] / len(examples) - target) <= 0.05, (name, counts)
 
 
 def test_value_formats():
