@@ -19,6 +19,10 @@ authors = [
 dependencies = []
 
 [project.optional-dependencies]
+# Baselines the trained models are compared with. Presidio also needs the spaCy
+# model: python -m spacy download en_core_web_lg
+baselines = ["presidio-analyzer>=2.2.366"]
+
 # Training on a GPU, for example in Colab. Install torch first if your GPU needs a
 # specific CUDA build.
 train = [
