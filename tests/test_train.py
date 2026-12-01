@@ -2,6 +2,7 @@ import argparse
 import re
 import sys
 import types
+from pathlib import Path
 
 import pytest
 
@@ -148,11 +149,20 @@ def test_document_metrics():
 def fake_training_libraries(monkeypatch, dataset_commit):
     """Stand-ins for the training libraries, so the checks that run before any
     data or model is loaded can be tested without installing them."""
-    loaded = []
+    loaded, calls = [], []
 
     class FakeApi:
         def dataset_info(self, repo_id, revision):
             return types.SimpleNamespace(sha=dataset_commit)
+
+        def create_repo(self, repo_id, private, exist_ok):
+            calls.append(("create_repo", repo_id))
+
+        def model_info(self, repo_id, revision=None):
+            return types.SimpleNamespace(private=True)
+
+        def create_branch(self, repo_id, branch, exist_ok):
+            calls.append(("create_branch", repo_id, branch, exist_ok))
 
     torch = types.SimpleNamespace(cuda=types.SimpleNamespace(is_available=lambda: True))
     names = [
@@ -174,15 +184,18 @@ def fake_training_libraries(monkeypatch, dataset_commit):
     }
     for name, module in modules.items():
         monkeypatch.setitem(sys.modules, name, module)
-    monkeypatch.setattr(train_module, "load_rows", lambda *a: loaded.append(a) or [])
-    return loaded
+    monkeypatch.setattr(
+        train_module, "load_rows", lambda *a: loaded.append(a) or calls.append(("load",)) or []
+    )
+    return loaded, calls
 
 
 def test_run_stops_if_the_dataset_tag_moved(monkeypatch):
-    loaded = fake_training_libraries(monkeypatch, dataset_commit="b" * 40)
+    loaded, _ = fake_training_libraries(monkeypatch, dataset_commit="b" * 40)
     args = argparse.Namespace(
         allow_cpu=False,
         push_to=None,
+        push_branch=None,
         dataset="mlinzi-uoem/mlinzi-data",
         revision="v1.0-rc1",
         dataset_commit="a" * 40,
@@ -190,3 +203,72 @@ def test_run_stops_if_the_dataset_tag_moved(monkeypatch):
     with pytest.raises(SystemExit, match="now points to b"):
         train_module.train(args)
     assert loaded == []
+
+
+def test_branch_is_created_before_any_data_is_loaded(monkeypatch):
+    _, calls = fake_training_libraries(monkeypatch, dataset_commit="a" * 40)
+    args = argparse.Namespace(
+        allow_cpu=False,
+        push_to="mlinzi-uoem/mlinzi-xlmr-tokens",
+        push_branch="seed-43",
+        dataset="mlinzi-uoem/mlinzi-data",
+        revision="v1.0",
+        dataset_commit="a" * 40,
+        train_file="v1.0/train.jsonl",
+        eval_file="v1.0/validation.jsonl",
+        limit=None,
+    )
+    with pytest.raises(SystemExit, match="0 training"):
+        train_module.train(args)
+    assert calls[:3] == [
+        ("create_repo", "mlinzi-uoem/mlinzi-xlmr-tokens"),
+        ("create_branch", "mlinzi-uoem/mlinzi-xlmr-tokens", "seed-43", True),
+        ("load",),
+    ]
+
+
+@pytest.mark.parametrize("branch", ["seed-43", "main"])
+def test_branch_needs_a_repository(monkeypatch, branch):
+    loaded, _ = fake_training_libraries(monkeypatch, dataset_commit="a" * 40)
+    args = argparse.Namespace(allow_cpu=False, push_to=None, push_branch=branch)
+    with pytest.raises(SystemExit, match="needs --push-to"):
+        train_module.train(args)
+    assert loaded == []
+
+
+def test_model_and_tokenizer_upload_in_one_commit(monkeypatch):
+    class Add:
+        def __init__(self, path_in_repo, path_or_fileobj):
+            self.path_in_repo = path_in_repo
+            self.content = Path(path_or_fileobj).read_text()
+
+    monkeypatch.setitem(
+        sys.modules, "huggingface_hub", types.SimpleNamespace(CommitOperationAdd=Add)
+    )
+
+    class Saves:
+        def __init__(self, *names):
+            self.names = names
+
+        def save_pretrained(self, folder):
+            for name in self.names:
+                (Path(folder) / name).write_text(name)
+
+    commits = []
+
+    class Api:
+        def create_commit(self, repo_id, operations, commit_message, revision):
+            commits.append((repo_id, sorted(op.path_in_repo for op in operations), revision))
+            return types.SimpleNamespace(oid="c" * 40)
+
+    model = Saves("config.json", "model.safetensors")
+    tokenizer = Saves("tokenizer.json", "tokenizer_config.json")
+    oid = train_module.upload_model(Api(), model, tokenizer, "org/model", "seed-43", "Upload")
+    assert oid == "c" * 40
+    assert commits == [
+        (
+            "org/model",
+            ["config.json", "model.safetensors", "tokenizer.json", "tokenizer_config.json"],
+            "seed-43",
+        )
+    ]

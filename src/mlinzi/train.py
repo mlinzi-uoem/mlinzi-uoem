@@ -24,6 +24,7 @@ import argparse
 import json
 import os
 import re
+import tempfile
 from collections import Counter
 from datetime import date
 from pathlib import Path
@@ -170,6 +171,31 @@ def document_metrics(predictions, label_ids) -> dict:
     return result
 
 
+def upload_model(api, model, tokenizer, repo_id: str, branch: str, message: str) -> str:
+    """Save the model and tokenizer together and upload them in one commit.
+
+    Returns that commit's id. One commit means the id names exactly this
+    model and tokenizer, even if something else is pushed to the branch
+    before or after.
+    """
+    from huggingface_hub import CommitOperationAdd
+
+    with tempfile.TemporaryDirectory() as folder:
+        model.save_pretrained(folder)
+        tokenizer.save_pretrained(folder)
+        files = sorted(path for path in Path(folder).rglob("*") if path.is_file())
+        operations = [
+            CommitOperationAdd(
+                path_in_repo=path.relative_to(folder).as_posix(), path_or_fileobj=str(path)
+            )
+            for path in files
+        ]
+        commit = api.create_commit(
+            repo_id, operations=operations, commit_message=message, revision=branch
+        )
+    return commit.oid
+
+
 def load_rows(dataset: str, revision: str, filename: str) -> list[dict]:
     from huggingface_hub import hf_hub_download
 
@@ -199,12 +225,17 @@ def train(args: argparse.Namespace) -> dict:
     if not torch.cuda.is_available() and not args.allow_cpu:
         raise SystemExit("No GPU found. Use a GPU runtime, or add --allow-cpu to train anyway.")
 
+    if args.push_branch is not None and not args.push_to:
+        raise SystemExit("--push-branch needs --push-to.")
+    push_branch = args.push_branch or "main"
     if args.push_to:
         # create_repo ignores private=True when the repository already exists.
         api = HfApi()
         api.create_repo(args.push_to, private=True, exist_ok=True)
         if not api.model_info(args.push_to).private:
             raise SystemExit(f"{args.push_to} is public. Make it private or choose another name.")
+        if push_branch != "main":
+            api.create_branch(args.push_to, branch=push_branch, exist_ok=True)
 
     # Read every file from the same dataset commit, and record it.
     dataset_commit = HfApi().dataset_info(args.dataset, revision=args.revision).sha
@@ -291,9 +322,16 @@ def train(args: argparse.Namespace) -> dict:
     trainer.train()
     metrics = trainer.evaluate()
 
+    model_commit = None
     if args.push_to:
-        trainer.model.push_to_hub(args.push_to, private=True, commit_message="Upload trained model")
-        tokenizer.push_to_hub(args.push_to, private=True, commit_message="Upload tokenizer")
+        model_commit = upload_model(
+            HfApi(),
+            trainer.model,
+            tokenizer,
+            args.push_to,
+            push_branch,
+            f"Upload model and tokenizer trained with seed {args.seed}",
+        )
 
     return {
         "task": args.task,
@@ -316,6 +354,8 @@ def train(args: argparse.Namespace) -> dict:
             "gpu": torch.cuda.get_device_name(0) if torch.cuda.is_available() else "none",
         },
         "pushed_to": args.push_to,
+        "pushed_branch": push_branch if args.push_to else None,
+        "model_commit": model_commit,
         "code_commit": _commit(),
         "date": date.today().isoformat(),
         "metrics": {k: v for k, v in metrics.items() if not k.startswith("eval_runtime")},
@@ -343,6 +383,11 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--output-dir", type=Path, default=Path("outputs"))
     parser.add_argument(
         "--push-to", help="private model repository, such as mlinzi-uoem/mlinzi-test"
+    )
+    parser.add_argument(
+        "--push-branch",
+        help="branch of the --push-to repository to save the model to, created if missing "
+        "(default: main)",
     )
     parser.add_argument("--results", type=Path, required=True, help="where to save results (.json)")
     args = parser.parse_args(argv)
