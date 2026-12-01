@@ -4,6 +4,7 @@
 |---|---|
 | `01-colab-setup-test.ipynb` | Checks the full training path on 100 examples: clone, Python 3.14 setup, load data, train a few steps, push a test model. |
 | `02-train-v1.ipynb` | Trains AfroXLMR-base and XLM-R-base on both tasks on v1.0 with five seeds each, saves every run's model (the chosen seed on the main branch, the others on a branch per seed) and summarizes the validation scores across seeds. |
+| `03-tune-threshold.ipynb` | Runs the chosen models on the v1.0 validation set, scores each risk threshold by the rule in `docs/decision-rules.md`, and records the chosen threshold. |
 
 Google Colab notebooks for GPU training and evaluation. Each notebook should only:
 
