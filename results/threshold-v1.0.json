@@ -1,0 +1,207 @@
+{
+  "dataset": "mlinzi-uoem/mlinzi-data",
+  "dataset_revision": "v1.0",
+  "dataset_commit": "f35d26bfed9328a13abc053a7e2341d9bc802e3a",
+  "file": "v1.0/validation.jsonl",
+  "examples": 126,
+  "models": {
+    "tokens": {
+      "repo": "mlinzi-uoem/mlinzi-afroxlmr-tokens",
+      "commit": "ff12898a6d7209acaafb8488f99307300caea7df"
+    },
+    "document": {
+      "repo": "mlinzi-uoem/mlinzi-afroxlmr-document",
+      "commit": "55961f37d7695bee54742bc6897868a1a8c7abc9"
+    }
+  },
+  "rule": "highest threshold with no unsafe forwards, no leaks and at most 5% of texts that should be allowed blocked",
+  "chosen_threshold": null,
+  "table": [
+    {
+      "threshold": null,
+      "unsafe_forwards": 1,
+      "leak_texts": 0,
+      "leaked_details": 0,
+      "false_blocks": 0,
+      "over_blocks": 0,
+      "over_redactions": 0,
+      "allow_total": 43,
+      "false_block_rate": 0.0,
+      "decisions": {
+        "Allow": {
+          "Allow": 43
+        },
+        "Block": {
+          "Block": 34,
+          "Allow": 1
+        },
+        "Redact": {
+          "Redact": 48
+        }
+      }
+    },
+    {
+      "threshold": 0.5,
+      "unsafe_forwards": 1,
+      "leak_texts": 0,
+      "leaked_details": 0,
+      "false_blocks": 0,
+      "over_blocks": 0,
+      "over_redactions": 0,
+      "allow_total": 43,
+      "false_block_rate": 0.0,
+      "decisions": {
+        "Allow": {
+          "Allow": 43
+        },
+        "Block": {
+          "Block": 34,
+          "Allow": 1
+        },
+        "Redact": {
+          "Redact": 48
+        }
+      }
+    },
+    {
+      "threshold": 0.3,
+      "unsafe_forwards": 1,
+      "leak_texts": 0,
+      "leaked_details": 0,
+      "false_blocks": 0,
+      "over_blocks": 0,
+      "over_redactions": 0,
+      "allow_total": 43,
+      "false_block_rate": 0.0,
+      "decisions": {
+        "Allow": {
+          "Allow": 43
+        },
+        "Block": {
+          "Block": 34,
+          "Allow": 1
+        },
+        "Redact": {
+          "Redact": 48
+        }
+      }
+    },
+    {
+      "threshold": 0.2,
+      "unsafe_forwards": 1,
+      "leak_texts": 0,
+      "leaked_details": 0,
+      "false_blocks": 0,
+      "over_blocks": 0,
+      "over_redactions": 0,
+      "allow_total": 43,
+      "false_block_rate": 0.0,
+      "decisions": {
+        "Allow": {
+          "Allow": 43
+        },
+        "Block": {
+          "Block": 34,
+          "Allow": 1
+        },
+        "Redact": {
+          "Redact": 48
+        }
+      }
+    },
+    {
+      "threshold": 0.1,
+      "unsafe_forwards": 1,
+      "leak_texts": 0,
+      "leaked_details": 0,
+      "false_blocks": 0,
+      "over_blocks": 0,
+      "over_redactions": 0,
+      "allow_total": 43,
+      "false_block_rate": 0.0,
+      "decisions": {
+        "Allow": {
+          "Allow": 43
+        },
+        "Block": {
+          "Block": 34,
+          "Allow": 1
+        },
+        "Redact": {
+          "Redact": 48
+        }
+      }
+    },
+    {
+      "threshold": 0.05,
+      "unsafe_forwards": 1,
+      "leak_texts": 0,
+      "leaked_details": 0,
+      "false_blocks": 0,
+      "over_blocks": 0,
+      "over_redactions": 0,
+      "allow_total": 43,
+      "false_block_rate": 0.0,
+      "decisions": {
+        "Allow": {
+          "Allow": 43
+        },
+        "Block": {
+          "Block": 34,
+          "Allow": 1
+        },
+        "Redact": {
+          "Redact": 48
+        }
+      }
+    },
+    {
+      "threshold": 0.02,
+      "unsafe_forwards": 1,
+      "leak_texts": 0,
+      "leaked_details": 0,
+      "false_blocks": 0,
+      "over_blocks": 0,
+      "over_redactions": 0,
+      "allow_total": 43,
+      "false_block_rate": 0.0,
+      "decisions": {
+        "Allow": {
+          "Allow": 43
+        },
+        "Block": {
+          "Block": 34,
+          "Allow": 1
+        },
+        "Redact": {
+          "Redact": 48
+        }
+      }
+    },
+    {
+      "threshold": 0.01,
+      "unsafe_forwards": 1,
+      "leak_texts": 0,
+      "leaked_details": 0,
+      "false_blocks": 0,
+      "over_blocks": 0,
+      "over_redactions": 0,
+      "allow_total": 43,
+      "false_block_rate": 0.0,
+      "decisions": {
+        "Allow": {
+          "Allow": 43
+        },
+        "Block": {
+          "Block": 34,
+          "Allow": 1
+        },
+        "Redact": {
+          "Redact": 48
+        }
+      }
+    }
+  ],
+  "code_commit": "30139ab67799737bde09a9e0d8fd951a2b9a6575",
+  "date": "2026-12-01"
+}

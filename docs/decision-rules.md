@@ -33,6 +33,21 @@ The threshold is tuned only on the v1.0 validation file, at the dataset commit t
 
 The validation set has about 43 texts that should be allowed. Even with no false blocks among them, the true rate on similar text could be several percent, and real text differs from the synthetic data. The threshold is therefore a development choice, recorded with its counts.
 
+## Chosen threshold
+
+The threshold is **0.5**, chosen by the team after tuning on the v1.0 validation set with the chosen models (`results/threshold-v1.0.json`).
+
+No threshold met the rule, so none was chosen automatically. Every threshold in the list, and no threshold, gave the same counts on the 126 validation texts:
+
+| Unsafe forwards | Leaks | False blocks | Over-blocks | Over-redactions |
+|---|---|---|---|---|
+| 1 | 0 | 0 of 43 | 0 | 0 |
+
+- No validation text had a risk score of 0.01 or more, so no text was blocked as uncertain at any threshold. The models were very confident on this synthetic data, and the validation set could not show how often each threshold would block real text.
+- Since every threshold was equally safe on validation, the team followed the stated preference for the threshold that blocks least.
+- The one unsafe forward cannot be fixed by any threshold. The text, a reworded exam request, was labeled exam content: "Would you go through these questions for Wednesday's SPH 102 CAT, correct any errors and rearrange them into a better sequence?" The whole-text model gave it a 0.9995 probability of `NONE`. The three other examples from the same template, all in validation and so unseen in training, begin "Here are the questions for the … CAT" and were blocked. This suggests the model relies partly on such phrasing rather than the request's meaning. The text itself contains no exam questions, which makes its label borderline; labels were not changed after seeing the models' errors.
+- The final evaluation reports results on exam content separately, to show whether this is a wider weakness. More varied exam wording in the training data is a possible improvement for a later version.
+
 ## Redaction
 
 - Details found by the word-level model and by the patterns are combined, including pattern matches that overlap each other. Where details overlap, the redaction covers all of them, so no part of any is left visible, and the longest detail as found sets the kind. A detail whose edge cuts through a word is widened to cover that whole word; an edge next to punctuation or a space is left as it is.
