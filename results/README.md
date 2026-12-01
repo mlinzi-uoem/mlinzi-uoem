@@ -14,7 +14,7 @@ AfroXLMR-base and XLM-R-base trained on both tasks with `notebooks/02-train-v1.i
 | XLM-R-base | whole-text label, accuracy | 0.979 | 0.037 | 0.913 to 1.000 | 0.913, 0.992, 1.000, 1.000, 0.992 |
 
 - On average the two models are within 0.001 (word-level) and 0.003 (whole-text) of each other, much less than the variation between seeds, so these validation results do not show either model as better.
-- AfroXLMR-base varies much less between seeds: its standard deviation is about a third of XLM-R-base's on both tasks. XLM-R-base's whole-text accuracy ranged from 0.913 (11 of 126 wrong) to 1.000.
+- AfroXLMR-base's scores varied less between seeds on word-level details (standard deviation 0.009 against 0.026), and still did without XLM-R-base's lowest run. On the whole-text label, most of XLM-R-base's spread comes from one run: seed 42 scored 0.913 (11 of 126 wrong), while its other four runs averaged 0.996, above AfroXLMR-base's 0.980 over the same seeds.
 - An earlier session with the same code except for saving the models gave identical scores for all 20 runs, so these runs can be repeated.
 - Validation uses the same generator as training, with templates not seen in training, so these scores are likely higher than on real text. One wrong whole-text label changes accuracy by 0.008.
 
@@ -45,7 +45,7 @@ A review of 60 examples from this candidate found three templates labeled mixed-
 A check that the training path works end to end, not a model result. `notebooks/01-colab-setup-test.ipynb` trained AfroXLMR-base for word-level labeling on 100 examples from v0.1 (83 for training and 17 for validation, split by template) for 30 steps on a Tesla T4, then pushed the model to a private repository.
 
 - Every step ran: checkout of the pinned commit, Python 3.14 and PyTorch 2.15 on the GPU, loading the data, training, evaluation and upload.
-- Training loss fell from 2.34 to 0.39.
+- Training loss fell from 2.34 to 0.39, as shown in the training log (the results file records only the final validation scores).
 - All detail and token scores are 0. Most tokens are not sensitive details, so after a few seconds of training the model labels every token as `O`, which lowers the loss without finding any details yet. Scores from full training are reported separately.
 
 ## Baselines
