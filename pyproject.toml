@@ -48,6 +48,8 @@ testpaths = ["tests"]
 [tool.ruff]
 line-length = 100
 target-version = "py314"
+# Notebook cells run in Colab's own Python, which is older than the project's.
+per-file-target-version = { "notebooks/*.ipynb" = "py313" }
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP"]
