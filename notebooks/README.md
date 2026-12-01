@@ -3,7 +3,7 @@
 | Notebook | What it does |
 |---|---|
 | `01-colab-setup-test.ipynb` | Checks the full training path on 100 examples: clone, Python 3.14 setup, load data, train a few steps, push a test model. |
-| `02-train-v1.ipynb` | Trains AfroXLMR-base and XLM-R-base on both tasks on v1.0, pushes the four models and saves their validation results. |
+| `02-train-v1.ipynb` | Trains AfroXLMR-base and XLM-R-base on both tasks on v1.0 with five seeds each, pushes the run with the chosen seed for each model and summarizes the validation scores across seeds. |
 
 Google Colab notebooks for GPU training and evaluation. Each notebook should only:
 
