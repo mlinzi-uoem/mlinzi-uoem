@@ -39,6 +39,9 @@ DATASET_COMMIT = "f35d26bfed9328a13abc053a7e2341d9bc802e3a"
 VALIDATION_FILE = "v1.0/validation.jsonl"
 #: The longest input the models were trained to read, in tokens.
 MAX_TOKENS = 256
+#: The risk threshold chosen by the team on the v1.0 validation set; see
+#: "Chosen threshold" in docs/decision-rules.md and results/threshold-v1.0.json.
+CHOSEN_THRESHOLD = 0.5
 #: Thresholds scored when tuning, from least to most blocking.
 THRESHOLDS = (0.5, 0.3, 0.2, 0.1, 0.05, 0.02, 0.01)
 #: Highest share of texts that should be allowed that may be blocked.

@@ -2,6 +2,10 @@
 
 Each file records one evaluation run with the dataset version, the code commit and the date, so results can be reproduced.
 
+## Decision threshold on v1.0 validation (`threshold-v1.0.json`)
+
+`notebooks/03-tune-threshold.ipynb` at commit `30139ab` ran the chosen models (`docs/model-choice.md`) through the decision rules on the 126 v1.0 validation texts and scored each risk threshold. Every threshold gave the same result: 125 of 126 decisions right, no labeled detail left visible, no text that should be allowed blocked, and one exam text sent on. The team chose 0.5; the reasons and the missed text are in "Chosen threshold" in `docs/decision-rules.md`.
+
 ## v1.0, five seeds per model
 
 AfroXLMR-base and XLM-R-base trained on both tasks with `notebooks/02-train-v1.ipynb` at commit `af3bd5f`, on dataset `v1.0` (commit `f35d26b`): 940 training examples, scored on the 126 validation examples, five times per model with seeds 42 to 46, on a Tesla T4. The results are in `v1.0/`, one file per run, each recording the branch and commit its model was saved to. Seed 42 is on each repository's main branch and the other seeds on `seed-43` to `seed-46`. The test set was not used.
