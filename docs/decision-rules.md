@@ -4,14 +4,39 @@ These rules turn the model and pattern outputs into one of three decisions. They
 
 | Order | Condition | Decision |
 |---|---|---|
-| 1 | The model is not confident enough (below a threshold chosen during testing) | **Block**, with a note asking the user to check the text |
+| 1 | The text is longer than the models can read (256 tokens) | **Block**, with a note asking the user to check the text |
 | 2 | The whole-text label is `EXAM_CONTENT` or `CONFIDENTIAL_INTERNAL` | **Block** |
-| 3 | At least one word-level label or pattern match is found | **Redact** |
-| 4 | Nothing sensitive is found | **Allow** |
+| 3 | The risk score is at or above the threshold | **Block**, with a note asking the user to check the text |
+| 4 | At least one word-level label or pattern match is found | **Redact** |
+| 5 | Nothing sensitive is found | **Allow** |
+
+## Risk score
+
+The risk score applies to text that would otherwise be sent on (rules 4 and 5). It is the larger of two signals:
+
+- **Document risk:** the whole-text model's probability that the text is exam content or a confidential document, `p(EXAM_CONTENT) + p(CONFIDENTIAL_INTERNAL)`.
+- **Miss risk:** among the words that will not be redacted, the highest probability from the word-level model that a word is a sensitive detail, `1 - p(O)`. Special tokens and padding are ignored.
+
+Both signals point at the errors that matter: an exam or confidential text sent on, or a detail left visible. Uncertainty about the exact edges or kind of a detail that is redacted anyway does not raise the score. The probabilities are used to rank texts by risk, not as calibrated chances; they have not been calibrated on separate data.
+
+## Choosing the threshold
+
+The threshold is chosen once, on the validation set, with the models in [model-choice.md](model-choice.md), before either test set is used. Each threshold in a fixed list (0.5, 0.3, 0.2, 0.1, 0.05, 0.02 and 0.01) is scored, together with no threshold, by counting:
+
+- **Unsafe forwards:** texts that should be blocked but are not, and texts that should be redacted but are allowed.
+- **Leaks:** labeled details left visible in text that is sent on, even when the decision is right.
+- **False blocks:** texts that should be allowed but are blocked.
+- **Over-blocks:** texts that should be redacted but are blocked.
+- **Over-redactions:** redactions that do not match a labeled detail.
+
+The chosen threshold is the highest one in the list, which blocks the least, with no unsafe forwards, no leaks, and at most 5% of the texts that should be allowed blocked. If no threshold meets all three, none is chosen automatically: the counts for every threshold are reported, and the team chooses one and records the reason.
+
+The validation set has about 43 texts that should be allowed. Even with no false blocks among them, the true rate on similar text could be several percent, and real text differs from the synthetic data. The threshold is therefore a development choice, recorded with its counts.
 
 ## Redaction
 
-- Each detected detail is replaced with a numbered placeholder by type, for example `[STUDENT NAME 1]`, `[STUDENT ID 1]`, `[STUDENT NAME 2]`.
+- Details found by the word-level model and by the patterns are combined. Where two overlap, the longer one sets the kind, and the redaction covers both, so no part of either is left visible. A detail that covers part of a word is widened to the whole word.
+- Each detected detail is replaced with a numbered placeholder by type, numbered in order of first appearance, for example `[STUDENT NAME 1]`, `[STUDENT ID 1]`, `[STUDENT NAME 2]`.
 - The same value always gets the same placeholder within one text, so the processed text still makes sense.
 - The rest of the text is left unchanged.
 
@@ -22,6 +47,7 @@ The reason shown to the user is built from the categories found, for example:
 - Redact: "The text contains student names and admission numbers that could identify individual students."
 - Block: "The text contains questions from an examination that has not yet been sat."
 - Allow: "No sensitive details found."
+- Blocked for review (rules 1 and 3): the reason says the text needs checking, without claiming that a particular kind of detail was found.
 
 ## Why uncertain text is blocked
 
