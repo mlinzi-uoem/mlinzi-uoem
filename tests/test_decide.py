@@ -64,8 +64,10 @@ def test_kind_comes_from_the_longest_detail_as_found():
 def test_overlapping_pattern_matches_are_all_covered():
     text = "Call 0712 345 678@example.com"
     assert {s.label for s in d.pattern_spans(text)} == {"EMAIL", "PHONE"}
-    result = d.decide(text, outputs(text), None)
-    assert result.text == "Call [EMAIL 1]"
+    assert d.decide(text, outputs(text), None).text == "Call [EMAIL 1]"
+    # Two phone numbers found by one pattern that overlap each other.
+    text = "Call 0712 254 712 345 678"
+    assert d.decide(text, outputs(text), None).text == "Call [PHONE 1]"
 
 
 def test_longer_detail_sets_the_kind_and_the_union_is_covered():
@@ -204,11 +206,36 @@ def test_choose_threshold_needs_texts_that_should_be_allowed():
 
 def test_false_block_cap_uses_the_counts_not_a_rounded_rate():
     rows = [row(f"a{i}", "Explain recursion please", "Allow") for i in range(2019)]
-    unsure = {"NONE": 0.6, "EXAM_CONTENT": 0.3, "CONFIDENTIAL_INTERNAL": 0.1}
+    exam = {"NONE": 0.1, "EXAM_CONTENT": 0.8, "CONFIDENTIAL_INTERNAL": 0.1}
     outs = {r["id"]: outputs(r["text"]) for r in rows}
-    for r in rows[:101]:  # 101 of 2019 is 5.0025%
-        outs[r["id"]] = outputs(r["text"], doc=unsure)
+    for r in rows[:101]:  # blocked at every threshold: 101 of 2019 is 5.0025%
+        outs[r["id"]] = outputs(r["text"], doc=exam)
+    choice = d.choose_threshold(rows, outs)
+    assert choice["table"][1]["false_block_rate"] == 0.05  # rounded for display
+    assert choice["chosen_threshold"] is None
+    for r in rows[:100]:  # 100 of 2019 is under 5%
+        outs[r["id"]] = outputs(r["text"], doc=exam)
+    outs[rows[100]["id"]] = outputs(rows[100]["text"])
     assert d.choose_threshold(rows, outs)["chosen_threshold"] == 0.5
+
+
+def test_overlapping_occurrences_of_one_value_are_all_scored():
+    text = "Ana Ana Ana"
+    assert d.gold_occurrences(row("x", text, "Redact", [("Ana Ana", "STUDENT_NAME")])) == [
+        (0, 7),
+        (4, 11),
+    ]
+    rows = [
+        row("x", text, "Redact", [("Ana Ana", "STUDENT_NAME")]),
+        row("a", "Explain recursion please", "Allow"),
+    ]
+    # Only the first occurrence is redacted: "[STUDENT NAME 1] Ana" leaks a name.
+    outs = {
+        "x": outputs(text, ["B-STUDENT_NAME", "I-STUDENT_NAME", "O"]),
+        "a": outputs("Explain recursion please"),
+    }
+    assert d.score(rows, outs, None)["leak_texts"] == 1
+    assert d.choose_threshold(rows, outs)["chosen_threshold"] is None
 
 
 def test_no_threshold_is_chosen_when_none_meets_the_rule():

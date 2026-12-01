@@ -163,13 +163,23 @@ def merge(spans: list[Span], text: str | None = None) -> list[Span]:
     return result
 
 
+def every_match(pattern: re.Pattern[str], text: str) -> list[re.Match[str]]:
+    """Matches starting at every position, including matches that overlap.
+
+    ``finditer`` skips a match that overlaps an earlier one, which would leave
+    part of a detail visible. Trying each start position finds all of them.
+    """
+    found = (pattern.match(text, start) for start in range(len(text)))
+    return [m for m in found if m and m.end() > m.start()]
+
+
 def pattern_spans(text: str) -> list[Span]:
     """Every pattern match, including matches that overlap, so merging can
     cover all of them."""
     return [
         Span(m.start(), m.end(), label)
         for label, pattern in patterns.PATTERNS.items()
-        for m in pattern.finditer(text)
+        for m in every_match(pattern, text)
     ]
 
 
@@ -243,7 +253,7 @@ def gold_occurrences(row: dict) -> list[tuple[int, int]]:
     return [
         (m.start(), m.end())
         for value, _ in row["spans"]
-        for m in re.finditer(rf"(?<!\w){re.escape(value)}(?!\w)", row["text"])
+        for m in every_match(re.compile(rf"(?<!\w){re.escape(value)}(?!\w)"), row["text"])
     ]
 
 
