@@ -1,0 +1,42 @@
+{
+  "task": "tokens",
+  "base_model": "FacebookAI/xlm-roberta-base",
+  "dataset": "mlinzi-uoem/mlinzi-data",
+  "dataset_revision": "v1.0",
+  "dataset_commit": "f35d26bfed9328a13abc053a7e2341d9bc802e3a",
+  "train_file": "v1.0/train.jsonl",
+  "eval_file": "v1.0/validation.jsonl",
+  "train_examples": 940,
+  "eval_examples": 126,
+  "train_languages": {
+    "en": 426,
+    "sw": 374,
+    "mixed": 140
+  },
+  "settings": {
+    "learning_rate": 3e-05,
+    "batch_size": 16,
+    "epochs": 5,
+    "max_steps": -1,
+    "seed": 44,
+    "fp16": true,
+    "gpu": "Tesla T4"
+  },
+  "pushed_to": "mlinzi-uoem/mlinzi-xlmr-tokens",
+  "pushed_branch": "seed-44",
+  "model_commit": "9d80e1adfa3da06571cbd529bfa75987677a0e9c",
+  "code_commit": "af3bd5f730b52aaaf45118e41361783ce1b228a7",
+  "date": "2026-12-01",
+  "metrics": {
+    "eval_loss": 0.0022810359951108694,
+    "eval_detail_precision": 1.0,
+    "eval_detail_recall": 1.0,
+    "eval_detail_f1": 1.0,
+    "eval_token_precision": 1.0,
+    "eval_token_recall": 1.0,
+    "eval_token_f1": 1.0,
+    "eval_samples_per_second": 583.446,
+    "eval_steps_per_second": 37.044,
+    "epoch": 5.0
+  }
+}
