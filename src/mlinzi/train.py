@@ -199,12 +199,16 @@ def train(args: argparse.Namespace) -> dict:
     if not torch.cuda.is_available() and not args.allow_cpu:
         raise SystemExit("No GPU found. Use a GPU runtime, or add --allow-cpu to train anyway.")
 
+    if args.push_branch != "main" and not args.push_to:
+        raise SystemExit("--push-branch needs --push-to.")
     if args.push_to:
         # create_repo ignores private=True when the repository already exists.
         api = HfApi()
         api.create_repo(args.push_to, private=True, exist_ok=True)
         if not api.model_info(args.push_to).private:
             raise SystemExit(f"{args.push_to} is public. Make it private or choose another name.")
+        if args.push_branch != "main":
+            api.create_branch(args.push_to, branch=args.push_branch, exist_ok=True)
 
     # Read every file from the same dataset commit, and record it.
     dataset_commit = HfApi().dataset_info(args.dataset, revision=args.revision).sha
@@ -291,9 +295,17 @@ def train(args: argparse.Namespace) -> dict:
     trainer.train()
     metrics = trainer.evaluate()
 
+    model_commit = None
     if args.push_to:
-        trainer.model.push_to_hub(args.push_to, private=True, commit_message="Upload trained model")
-        tokenizer.push_to_hub(args.push_to, private=True, commit_message="Upload tokenizer")
+        message = f"Upload model trained with seed {args.seed}"
+        trainer.model.push_to_hub(
+            args.push_to, private=True, revision=args.push_branch, commit_message=message
+        )
+        tokenizer.push_to_hub(
+            args.push_to, private=True, revision=args.push_branch, commit_message="Upload tokenizer"
+        )
+        # The exact commit, so an evaluation can load this model even if the branch moves.
+        model_commit = HfApi().model_info(args.push_to, revision=args.push_branch).sha
 
     return {
         "task": args.task,
@@ -316,6 +328,8 @@ def train(args: argparse.Namespace) -> dict:
             "gpu": torch.cuda.get_device_name(0) if torch.cuda.is_available() else "none",
         },
         "pushed_to": args.push_to,
+        "pushed_branch": args.push_branch if args.push_to else None,
+        "model_commit": model_commit,
         "code_commit": _commit(),
         "date": date.today().isoformat(),
         "metrics": {k: v for k, v in metrics.items() if not k.startswith("eval_runtime")},
@@ -343,6 +357,11 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--output-dir", type=Path, default=Path("outputs"))
     parser.add_argument(
         "--push-to", help="private model repository, such as mlinzi-uoem/mlinzi-test"
+    )
+    parser.add_argument(
+        "--push-branch",
+        default="main",
+        help="branch of the --push-to repository to save the model to (created if missing)",
     )
     parser.add_argument("--results", type=Path, required=True, help="where to save results (.json)")
     args = parser.parse_args(argv)
