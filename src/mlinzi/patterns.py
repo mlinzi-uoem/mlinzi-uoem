@@ -132,8 +132,9 @@ def evaluate(examples: list[dict]) -> dict:
 
 
 def _commit() -> str:
+    """The full id of the checked-out commit, so results can be matched to code exactly."""
     try:
-        return subprocess.check_output(["git", "rev-parse", "--short", "HEAD"], text=True).strip()
+        return subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
     except OSError, subprocess.CalledProcessError:
         return "unknown"
 
