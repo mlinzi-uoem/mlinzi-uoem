@@ -2,6 +2,24 @@
 
 Each file records one evaluation run with the dataset version, the code commit and the date, so results can be reproduced.
 
+## Release candidate v1.0-rc1
+
+AfroXLMR-base and XLM-R-base trained on both tasks with `notebooks/02-train-v1.ipynb` at commit `9b32ad0`, on dataset commit `cb5e269` (tag `v1.0-rc1`): 940 training examples, scored on the 126 validation examples. One run each, seed 42, on a Tesla T4. The test set was not used.
+
+| Run | Results file | Main score |
+|---|---|---|
+| AfroXLMR-base, word-level details | `afroxlmr-tokens-v1.0-rc1.json` | detail F1 0.931 (precision 0.910, recall 0.953) |
+| XLM-R-base, word-level details | `xlmr-tokens-v1.0-rc1.json` | detail F1 0.941 (precision 0.938, recall 0.945) |
+| AfroXLMR-base, whole-text label | `afroxlmr-document-v1.0-rc1.json` | accuracy 0.992 (1 of 126 wrong) |
+| XLM-R-base, whole-text label | `xlmr-document-v1.0-rc1.json` | accuracy 0.968 (4 of 126 wrong) |
+
+- A detail counts as found only when its exact tokens and kind match.
+- On word-level details the two models are within one or two details of each other on about 127 details, too close to rank from one run.
+- On the whole-text label, both models labeled at least one of the 14 exam texts as ordinary.
+- Validation uses the same generator as training, with templates not seen in training, so these scores are likely higher than on real text.
+
+A review of 60 examples from this candidate found three templates labeled mixed-language that were written entirely in English, and one Kiswahili template in a more formal register than university staff and students usually write. The final v1.0 fixes these templates.
+
 ## Setup test
 
 ### Colab setup test on v0.1 (`smoke-test-v0.1.json`)

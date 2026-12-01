@@ -1,0 +1,40 @@
+{
+  "task": "tokens",
+  "base_model": "Davlan/afro-xlmr-base",
+  "dataset": "mlinzi-uoem/mlinzi-data",
+  "dataset_revision": "v1.0-rc1",
+  "dataset_commit": "cb5e269b9fab100c8004145a9b0a56376c9cad48",
+  "train_file": "v1.0/train.jsonl",
+  "eval_file": "v1.0/validation.jsonl",
+  "train_examples": 940,
+  "eval_examples": 126,
+  "train_languages": {
+    "en": 426,
+    "sw": 374,
+    "mixed": 140
+  },
+  "settings": {
+    "learning_rate": 3e-05,
+    "batch_size": 16,
+    "epochs": 5,
+    "max_steps": -1,
+    "seed": 42,
+    "fp16": true,
+    "gpu": "Tesla T4"
+  },
+  "pushed_to": "mlinzi-uoem/mlinzi-afroxlmr-tokens",
+  "code_commit": "9b32ad0",
+  "date": "2026-12-01",
+  "metrics": {
+    "eval_loss": 0.007672915700823069,
+    "eval_detail_precision": 0.9098,
+    "eval_detail_recall": 0.9528,
+    "eval_detail_f1": 0.9308,
+    "eval_token_precision": 0.9807,
+    "eval_token_recall": 0.9807,
+    "eval_token_f1": 0.9807,
+    "eval_samples_per_second": 829.772,
+    "eval_steps_per_second": 52.684,
+    "epoch": 5.0
+  }
+}
