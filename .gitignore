@@ -253,3 +253,6 @@ outputs/
 # Personal editor settings stay on each machine.
 .vscode/
 
+
+# Results archives downloaded from Colab; the files inside are committed instead
+results/*.zip

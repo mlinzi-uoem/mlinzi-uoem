@@ -2,6 +2,24 @@
 
 Each file records one evaluation run with the dataset version, the code commit and the date, so results can be reproduced.
 
+## v1.0, five seeds per model
+
+AfroXLMR-base and XLM-R-base trained on both tasks with `notebooks/02-train-v1.ipynb` at commit `af3bd5f`, on dataset `v1.0` (commit `f35d26b`): 940 training examples, scored on the 126 validation examples, five times per model with seeds 42 to 46, on a Tesla T4. The results are in `v1.0/`, one file per run, each recording the branch and commit its model was saved to. Seed 42 is on each repository's main branch and the other seeds on `seed-43` to `seed-46`. The test set was not used.
+
+| Model | Task and score | Mean | SD | Range | Seeds 42, 43, 44, 45, 46 |
+|---|---|---|---|---|---|
+| AfroXLMR-base | word-level details, detail F1 | 0.970 | 0.009 | 0.958 to 0.980 | 0.965, 0.969, 0.958, 0.977, 0.980 |
+| XLM-R-base | word-level details, detail F1 | 0.969 | 0.026 | 0.938 to 1.000 | 0.938, 0.976, 1.000, 0.984, 0.945 |
+| AfroXLMR-base | whole-text label, accuracy | 0.983 | 0.013 | 0.968 to 0.992 | 0.992, 0.968, 0.992, 0.968, 0.992 |
+| XLM-R-base | whole-text label, accuracy | 0.979 | 0.037 | 0.913 to 1.000 | 0.913, 0.992, 1.000, 1.000, 0.992 |
+
+- On average the two models are within 0.001 (word-level) and 0.003 (whole-text) of each other, much less than the variation between seeds, so these validation results do not show either model as better.
+- AfroXLMR-base varies much less between seeds: its standard deviation is about a third of XLM-R-base's on both tasks. XLM-R-base's whole-text accuracy ranged from 0.913 (11 of 126 wrong) to 1.000.
+- An earlier session with the same code except for saving the models gave identical scores for all 20 runs, so these runs can be repeated.
+- Validation uses the same generator as training, with templates not seen in training, so these scores are likely higher than on real text. One wrong whole-text label changes accuracy by 0.008.
+
+The models chosen from these results are recorded in `docs/model-choice.md`.
+
 ## Release candidate v1.0-rc1
 
 AfroXLMR-base and XLM-R-base trained on both tasks with `notebooks/02-train-v1.ipynb` at commit `9b32ad0`, on dataset commit `cb5e269` (tag `v1.0-rc1`): 940 training examples, scored on the 126 validation examples. One run each, seed 42, on a Tesla T4. The test set was not used.
