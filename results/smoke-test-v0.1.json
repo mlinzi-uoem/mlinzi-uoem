@@ -1,0 +1,40 @@
+{
+  "task": "tokens",
+  "base_model": "Davlan/afro-xlmr-base",
+  "dataset": "mlinzi-uoem/mlinzi-data",
+  "dataset_revision": "v0.1",
+  "dataset_commit": "15c26b17a200b6f337173786a421388ed32a9db2",
+  "train_file": "v0.1/data.jsonl",
+  "eval_file": "15% of the training file, split by template",
+  "train_examples": 83,
+  "eval_examples": 17,
+  "train_languages": {
+    "sw": 26,
+    "en": 39,
+    "mixed": 18
+  },
+  "settings": {
+    "learning_rate": 3e-05,
+    "batch_size": 8,
+    "epochs": 5,
+    "max_steps": 30,
+    "seed": 42,
+    "fp16": true,
+    "gpu": "Tesla T4"
+  },
+  "pushed_to": "mlinzi-uoem/mlinzi-smoke-test",
+  "code_commit": "ce5f414",
+  "date": "2026-12-01",
+  "metrics": {
+    "eval_loss": 0.5176143050193787,
+    "eval_detail_precision": 0.0,
+    "eval_detail_recall": 0.0,
+    "eval_detail_f1": 0.0,
+    "eval_token_precision": 0.0,
+    "eval_token_recall": 0.0,
+    "eval_token_f1": 0.0,
+    "eval_samples_per_second": 250.011,
+    "eval_steps_per_second": 44.12,
+    "epoch": 2.7272727272727275
+  }
+}

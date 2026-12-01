@@ -2,6 +2,16 @@
 
 Each file records one evaluation run with the dataset version, the code commit and the date, so results can be reproduced.
 
+## Setup test
+
+### Colab setup test on v0.1 (`smoke-test-v0.1.json`)
+
+A check that the training path works end to end, not a model result. `notebooks/01-colab-setup-test.ipynb` trained AfroXLMR-base for word-level labeling on 100 examples from v0.1 (83 for training and 17 for validation, split by template) for 30 steps on a Tesla T4, then pushed the model to a private repository.
+
+- Every step ran: checkout of the pinned commit, Python 3.14 and PyTorch 2.15 on the GPU, loading the data, training, evaluation and upload.
+- Training loss fell from 2.34 to 0.39.
+- All detail and token scores are 0. Most tokens are not sensitive details, so after a few seconds of training the model labels every token as `O`, which lowers the loss without finding any details yet. Scores from full training are reported separately.
+
 ## Baselines
 
 ### Regex patterns on v0.1 (`regex-baseline-v0.1.json`)
