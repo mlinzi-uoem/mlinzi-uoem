@@ -1,5 +1,11 @@
+import argparse
 import re
+import sys
+import types
 
+import pytest
+
+from mlinzi import train as train_module
 from mlinzi.train import (
     DOC_LABELS,
     TOKEN_LABELS,
@@ -137,3 +143,50 @@ def test_document_metrics():
     result = document_metrics([0, 1, 2, 0], [0, 1, 1, 0])
     assert result["accuracy"] == 0.75
     assert result["NONE"]["f1"] == 1.0
+
+
+def fake_training_libraries(monkeypatch, dataset_commit):
+    """Stand-ins for the training libraries, so the checks that run before any
+    data or model is loaded can be tested without installing them."""
+    loaded = []
+
+    class FakeApi:
+        def dataset_info(self, repo_id, revision):
+            return types.SimpleNamespace(sha=dataset_commit)
+
+    torch = types.SimpleNamespace(cuda=types.SimpleNamespace(is_available=lambda: True))
+    names = [
+        "AutoModelForSequenceClassification",
+        "AutoModelForTokenClassification",
+        "AutoTokenizer",
+        "DataCollatorForTokenClassification",
+        "DataCollatorWithPadding",
+        "Trainer",
+        "TrainingArguments",
+        "set_seed",
+    ]
+    modules = {
+        "numpy": types.SimpleNamespace(),
+        "torch": torch,
+        "datasets": types.SimpleNamespace(Dataset=None),
+        "huggingface_hub": types.SimpleNamespace(HfApi=FakeApi),
+        "transformers": types.SimpleNamespace(**dict.fromkeys(names)),
+    }
+    for name, module in modules.items():
+        monkeypatch.setitem(sys.modules, name, module)
+    monkeypatch.setattr(train_module, "load_rows", lambda *a: loaded.append(a) or [])
+    return loaded
+
+
+def test_run_stops_if_the_dataset_tag_moved(monkeypatch):
+    loaded = fake_training_libraries(monkeypatch, dataset_commit="b" * 40)
+    args = argparse.Namespace(
+        allow_cpu=False,
+        push_to=None,
+        dataset="mlinzi-uoem/mlinzi-data",
+        revision="v1.0-rc1",
+        dataset_commit="a" * 40,
+    )
+    with pytest.raises(SystemExit, match="now points to b"):
+        train_module.train(args)
+    assert loaded == []

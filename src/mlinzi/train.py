@@ -208,6 +208,11 @@ def train(args: argparse.Namespace) -> dict:
 
     # Read every file from the same dataset commit, and record it.
     dataset_commit = HfApi().dataset_info(args.dataset, revision=args.revision).sha
+    if args.dataset_commit and dataset_commit != args.dataset_commit:
+        raise SystemExit(
+            f"{args.revision} now points to {dataset_commit}, not {args.dataset_commit}. "
+            "Runs meant to be compared must use the same data."
+        )
     rows = load_rows(args.dataset, dataset_commit, args.train_file)
     if args.limit:
         rows = rows[: args.limit]
@@ -323,6 +328,9 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--base-model", required=True, help="such as Davlan/afro-xlmr-base")
     parser.add_argument("--dataset", default="mlinzi-uoem/mlinzi-data")
     parser.add_argument("--revision", required=True, help="dataset tag, such as v1.0")
+    parser.add_argument(
+        "--dataset-commit", help="stop unless --revision still points to this dataset commit"
+    )
     parser.add_argument("--train-file", required=True, help="path inside the dataset repository")
     parser.add_argument("--eval-file", help="path inside the dataset repository")
     parser.add_argument("--limit", type=int, help="use only this many training examples")
