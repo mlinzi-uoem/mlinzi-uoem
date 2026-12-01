@@ -4,11 +4,10 @@ Follows docs/decision-rules.md: the rules, the risk score, redaction with
 numbered placeholders, reasons, and the way the risk threshold is chosen on
 the validation set.
 
-To tune the threshold with the chosen models, from the repository root (needs
-the ``train`` extras and ``HF_TOKEN``)::
+To tune the threshold with the chosen models on the v1.0 validation set, from
+the repository root (needs the ``train`` extras and ``HF_TOKEN``)::
 
-    python -m mlinzi.decide tune --revision v1.0 --file v1.0/validation.jsonl \\
-        --out results/threshold-v1.0.json
+    python -m mlinzi.decide tune --out results/threshold-v1.0.json
 """
 
 from __future__ import annotations
@@ -16,6 +15,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
@@ -31,6 +31,12 @@ CHOSEN_MODELS = {
         "55961f37d7695bee54742bc6897868a1a8c7abc9",
     ),
 }
+#: The only data the threshold is tuned on: the v1.0 validation set, at the
+#: dataset commit tagged v1.0. Test sets can never be read by tuning.
+DATASET = "mlinzi-uoem/mlinzi-data"
+DATASET_REVISION = "v1.0"
+DATASET_COMMIT = "f35d26bfed9328a13abc053a7e2341d9bc802e3a"
+VALIDATION_FILE = "v1.0/validation.jsonl"
 #: The longest input the models were trained to read, in tokens.
 MAX_TOKENS = 256
 #: Thresholds scored when tuning, from least to most blocking.
@@ -121,34 +127,56 @@ def spans_from_tokens(offsets: list[tuple[int, int]], labels: list[str]) -> list
 
 
 def widen_to_words(text: str, span: Span) -> Span:
-    """Widen a detail that covers part of a word to the whole word."""
+    """Widen a detail whose edge cuts through a word to cover the whole word.
+
+    An edge that already falls between a word and punctuation or space is left
+    as it is, so neighboring words are not swallowed.
+    """
     start, end = span.start, span.end
-    while start > 0 and text[start - 1].isalnum():
-        start -= 1
-    while end < len(text) and text[end].isalnum():
-        end += 1
+    if 0 < start < len(text) and text[start - 1].isalnum() and text[start].isalnum():
+        while start > 0 and text[start - 1].isalnum():
+            start -= 1
+    if 0 < end < len(text) and text[end - 1].isalnum() and text[end].isalnum():
+        while end < len(text) and text[end].isalnum():
+            end += 1
     return Span(start, end, span.label)
 
 
-def merge(spans: list[Span]) -> list[Span]:
-    """Combine overlapping details. The longest sets the kind, and the merged
-    detail covers all of them, so no part of any is left visible."""
-    merged: list[list[Span]] = []
-    for span in sorted(spans, key=lambda s: (s.start, -s.end)):
-        if merged and span.start < max(s.end for s in merged[-1]):
-            merged[-1].append(span)
+def merge(spans: list[Span], text: str | None = None) -> list[Span]:
+    """Combine overlapping details so that no part of any is left visible.
+
+    With ``text``, each detail is first widened to whole words. The longest
+    detail as found, before widening, sets the kind of the merged detail.
+    """
+    pairs = [(widen_to_words(text, s) if text is not None else s, s) for s in spans]
+    groups: list[list[tuple[Span, Span]]] = []
+    for pair in sorted(pairs, key=lambda p: (p[0].start, -p[0].end)):
+        if groups and pair[0].start < max(w.end for w, _ in groups[-1]):
+            groups[-1].append(pair)
         else:
-            merged.append([span])
+            groups.append([pair])
     result = []
-    for group in merged:
-        longest = max(group, key=lambda s: (s.end - s.start, -s.start))
-        result.append(Span(min(s.start for s in group), max(s.end for s in group), longest.label))
+    for group in groups:
+        _, longest = max(group, key=lambda p: (p[1].end - p[1].start, -p[1].start))
+        start = min(w.start for w, _ in group)
+        result.append(Span(start, max(w.end for w, _ in group), longest.label))
     return result
+
+
+def pattern_spans(text: str) -> list[Span]:
+    """Every pattern match, including matches that overlap, so merging can
+    cover all of them."""
+    return [
+        Span(m.start(), m.end(), label)
+        for label, pattern in patterns.PATTERNS.items()
+        for m in pattern.finditer(text)
+    ]
 
 
 def redact(text: str, spans: list[Span]) -> str:
     """Replace each detail with a numbered placeholder by kind. The same value
-    gets the same placeholder; numbers follow the order of first appearance."""
+    of the same kind gets the same placeholder; numbers follow the order of
+    first appearance."""
     numbers: dict[tuple[str, str], int] = {}
     counts: dict[str, int] = {}
     placeholders = []
@@ -170,14 +198,22 @@ def redact_reason(spans: list[Span]) -> str:
     return f"The text contains {listed}, which have been replaced with placeholders."
 
 
+def _covered(start: int, end: int, spans: list[Span]) -> bool:
+    return all(any(s.start <= i < s.end for s in spans) for i in range(start, end))
+
+
 def risk_score(outputs: ModelOutputs, spans: list[Span]) -> float:
-    """The larger of document risk and miss risk (docs/decision-rules.md)."""
+    """The larger of document risk and miss risk (docs/decision-rules.md).
+
+    A token counts toward miss risk unless every one of its characters is
+    redacted, so a partly visible token still counts.
+    """
     doc_risk = sum(outputs.doc_probs.get(label, 0.0) for label in BLOCK_LABELS)
     miss_risk = max(
         (
             1.0 - p
             for (t_start, t_end), p in zip(outputs.offsets, outputs.p_outside, strict=True)
-            if not any(t_start < s.end and s.start < t_end for s in spans)
+            if not _covered(t_start, t_end, spans)
         ),
         default=0.0,
     )
@@ -191,9 +227,8 @@ def decide(text: str, outputs: ModelOutputs, threshold: float | None) -> Result:
     doc_label = max(outputs.doc_probs, key=outputs.doc_probs.get)
     if doc_label in BLOCK_LABELS:
         return Result("Block", REASONS[doc_label], text, [], None, "document")
-    found = spans_from_tokens(outputs.offsets, outputs.token_labels)
-    found += [Span(m.start, m.end, m.label) for m in patterns.find(text)]
-    spans = merge([widen_to_words(text, s) for s in found])
+    found = spans_from_tokens(outputs.offsets, outputs.token_labels) + pattern_spans(text)
+    spans = merge(found, text)
     risk = risk_score(outputs, spans)
     if threshold is not None and risk >= threshold:
         return Result("Block", REASONS["uncertain"], text, spans, risk, "uncertain")
@@ -202,10 +237,18 @@ def decide(text: str, outputs: ModelOutputs, threshold: float | None) -> Result:
     return Result("Allow", REASONS["allow"], text, [], risk, "allow")
 
 
+def gold_occurrences(row: dict) -> list[tuple[int, int]]:
+    """Every place a labeled detail appears as a whole word, including places
+    where two labeled details overlap, so a partly visible detail is a leak."""
+    return [
+        (m.start(), m.end())
+        for value, _ in row["spans"]
+        for m in re.finditer(rf"(?<!\w){re.escape(value)}(?!\w)", row["text"])
+    ]
+
+
 def score(rows: list[dict], outputs: dict[str, ModelOutputs], threshold: float | None) -> dict:
     """Count the outcomes in docs/decision-rules.md for one threshold."""
-    from mlinzi.train import char_spans
-
     counts = dict.fromkeys(
         (
             "unsafe_forwards",
@@ -229,33 +272,33 @@ def score(rows: list[dict], outputs: dict[str, ModelOutputs], threshold: float |
             continue
         if gold == "Block" or (gold == "Redact" and got == "Allow"):
             counts["unsafe_forwards"] += 1
-        gold_spans = char_spans(row)
-        leaked = [
-            (s, e)
-            for s, e, _ in gold_spans
-            if not all(any(x.start <= i < x.end for x in result.spans) for i in range(s, e))
-        ]
+        gold_spans = gold_occurrences(row)
+        leaked = [(s, e) for s, e in gold_spans if not _covered(s, e, result.spans)]
         counts["leaked_details"] += len(leaked)
         counts["leak_texts"] += bool(leaked)
         counts["over_redactions"] += sum(
-            not any(x.start < e and s < x.end for s, e, _ in gold_spans) for x in result.spans
+            not any(x.start < e and s < x.end for s, e in gold_spans) for x in result.spans
         )
     allow_total = sum(r["decision"] == "Allow" for r in rows)
+    counts["allow_total"] = allow_total
+    # Rounded for reporting only; the threshold rule compares the counts.
     counts["false_block_rate"] = (
-        round(counts["false_blocks"] / allow_total, 4) if allow_total else 0.0
+        round(counts["false_blocks"] / allow_total, 4) if allow_total else None
     )
     return {"threshold": threshold, **counts, "decisions": decisions}
 
 
 def choose_threshold(rows: list[dict], outputs: dict[str, ModelOutputs]) -> dict:
     """Score every threshold and pick one by the rule in docs/decision-rules.md."""
+    if not any(r["decision"] == "Allow" for r in rows):
+        raise ValueError("Tuning needs validation texts that should be allowed.")
     table = [score(rows, outputs, None)] + [score(rows, outputs, t) for t in THRESHOLDS]
     meets = [
         row
         for row in table[1:]
         if row["unsafe_forwards"] == 0
         and row["leak_texts"] == 0
-        and row["false_block_rate"] <= MAX_FALSE_BLOCK_RATE
+        and row["false_blocks"] <= MAX_FALSE_BLOCK_RATE * row["allow_total"]
     ]
     chosen = max(meets, key=lambda row: row["threshold"]) if meets else None
     return {"chosen_threshold": chosen["threshold"] if chosen else None, "table": table}
@@ -313,23 +356,24 @@ class Detector:
 
 
 def tune(args: argparse.Namespace) -> dict:
-    if "test" in Path(args.file).name:
-        raise SystemExit("The threshold is tuned on validation data, never on a test set.")
+    """Score the thresholds on the v1.0 validation set with the chosen models."""
     from huggingface_hub import HfApi
 
     from mlinzi.train import load_rows
 
     token = os.environ.get("HF_TOKEN")
-    dataset_commit = HfApi().dataset_info(args.dataset, revision=args.revision, token=token).sha
-    rows = load_rows(args.dataset, dataset_commit, args.file)
+    tagged = HfApi().dataset_info(DATASET, revision=DATASET_REVISION, token=token).sha
+    if tagged != DATASET_COMMIT:
+        raise SystemExit(f"{DATASET_REVISION} now points to {tagged}, not {DATASET_COMMIT}.")
+    rows = load_rows(DATASET, DATASET_COMMIT, VALIDATION_FILE)
     detector = Detector(token=token)
     outputs = {row["id"]: detector(row["text"]) for row in rows}
     choice = choose_threshold(rows, outputs)
     return {
-        "dataset": args.dataset,
-        "dataset_revision": args.revision,
-        "dataset_commit": dataset_commit,
-        "file": args.file,
+        "dataset": DATASET,
+        "dataset_revision": DATASET_REVISION,
+        "dataset_commit": DATASET_COMMIT,
+        "file": VALIDATION_FILE,
         "examples": len(rows),
         "models": {task: {"repo": r, "commit": c} for task, (r, c) in CHOSEN_MODELS.items()},
         "rule": "highest threshold with no unsafe forwards, no leaks and at most "
@@ -343,10 +387,7 @@ def tune(args: argparse.Namespace) -> dict:
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     commands = parser.add_subparsers(dest="command", required=True)
-    t = commands.add_parser("tune", help="score the thresholds on validation data")
-    t.add_argument("--dataset", default="mlinzi-uoem/mlinzi-data")
-    t.add_argument("--revision", required=True, help="dataset tag, such as v1.0")
-    t.add_argument("--file", required=True, help="validation file in the dataset")
+    t = commands.add_parser("tune", help="score the thresholds on the v1.0 validation set")
     t.add_argument("--out", type=Path, required=True, help="where to save the results (.json)")
     args = parser.parse_args(argv)
     result = tune(args)

@@ -47,6 +47,25 @@ def test_i_label_of_another_kind_starts_a_new_detail():
 
 def test_part_of_a_word_is_widened_to_the_whole_word():
     assert d.widen_to_words("Mwangi's", Span(0, 3, "STUDENT_NAME")) == Span(0, 6, "STUDENT_NAME")
+    assert d.widen_to_words("Dr Mwangi", Span(5, 9, "STAFF_NAME")) == Span(3, 9, "STAFF_NAME")
+
+
+def test_widening_leaves_neighboring_words_alone():
+    assert d.widen_to_words("Score(18)today", Span(5, 9, "GRADE")) == Span(5, 9, "GRADE")
+    assert d.widen_to_words("got 18 today", Span(4, 6, "GRADE")) == Span(4, 6, "GRADE")
+
+
+def test_kind_comes_from_the_longest_detail_as_found():
+    # Widened to whole words both cover "Joyce", but the name was found longer.
+    spans = [Span(0, 3, "GRADE"), Span(0, 4, "STUDENT_NAME")]
+    assert d.merge(spans, "Joyce came") == [Span(0, 5, "STUDENT_NAME")]
+
+
+def test_overlapping_pattern_matches_are_all_covered():
+    text = "Call 0712 345 678@example.com"
+    assert {s.label for s in d.pattern_spans(text)} == {"EMAIL", "PHONE"}
+    result = d.decide(text, outputs(text), None)
+    assert result.text == "Call [EMAIL 1]"
 
 
 def test_longer_detail_sets_the_kind_and_the_union_is_covered():
@@ -105,6 +124,17 @@ def test_miss_risk_counts_only_words_left_visible():
     assert d.risk_score(out, [Span(0, 3, "STUDENT_NAME")]) == pytest.approx(0.03)
 
 
+def test_partly_redacted_token_still_counts_toward_miss_risk():
+    out = ModelOutputs(
+        doc_probs={"NONE": 0.998, "EXAM_CONTENT": 0.001, "CONFIDENTIAL_INTERNAL": 0.001},
+        offsets=[(0, 8)],
+        token_labels=["O"],
+        p_outside=[0.55],
+    )
+    assert d.risk_score(out, [Span(0, 2, "GRADE")]) == pytest.approx(0.45)
+    assert d.risk_score(out, [Span(0, 8, "GRADE")]) == pytest.approx(0.002)
+
+
 def row(id, text, decision, spans=()):
     return {"id": id, "text": text, "decision": decision, "spans": [list(s) for s in spans]}
 
@@ -154,13 +184,70 @@ def test_choose_threshold_picks_the_highest_safe_one():
     assert [t["threshold"] for t in choice["table"]] == [None, *d.THRESHOLDS]
 
 
+def test_overlapping_labeled_details_are_scored_as_leaks():
+    # Two labeled names overlap. Only "Ann Wanjiru" is redacted, so "Mary"
+    # stays visible: that is a leak even though one labeled name is covered.
+    text = "Mary Ann Wanjiru came"
+    spans = [("Mary Ann", "STUDENT_NAME"), ("Ann Wanjiru", "STUDENT_NAME")]
+    r = row("o", text, "Redact", spans)
+    out = outputs(text, ["O", "B-STUDENT_NAME", "I-STUDENT_NAME", "O"])
+    result = d.score([r], {"o": out}, None)
+    assert (result["leak_texts"], result["leaked_details"]) == (1, 1)
+    out = outputs(text, ["B-STUDENT_NAME", "I-STUDENT_NAME", "I-STUDENT_NAME", "O"])
+    assert d.score([r], {"o": out}, None)["leak_texts"] == 0
+
+
+def test_choose_threshold_needs_texts_that_should_be_allowed():
+    with pytest.raises(ValueError, match="should be allowed"):
+        d.choose_threshold([], {})
+
+
+def test_false_block_cap_uses_the_counts_not_a_rounded_rate():
+    rows = [row(f"a{i}", "Explain recursion please", "Allow") for i in range(2019)]
+    unsure = {"NONE": 0.6, "EXAM_CONTENT": 0.3, "CONFIDENTIAL_INTERNAL": 0.1}
+    outs = {r["id"]: outputs(r["text"]) for r in rows}
+    for r in rows[:101]:  # 101 of 2019 is 5.0025%
+        outs[r["id"]] = outputs(r["text"], doc=unsure)
+    assert d.choose_threshold(rows, outs)["chosen_threshold"] == 0.5
+
+
 def test_no_threshold_is_chosen_when_none_meets_the_rule():
-    rows = [row("r", "Email Joy today", "Redact", [("Joy", "STUDENT_NAME")])]
-    outs = {"r": outputs("Email Joy today")}  # confidently missed: no threshold blocks it
+    rows = [
+        row("r", "Email Joy today", "Redact", [("Joy", "STUDENT_NAME")]),
+        row("a", "Explain recursion please", "Allow"),
+    ]
+    outs = {r["id"]: outputs(r["text"]) for r in rows}  # the name is confidently missed
     assert d.choose_threshold(rows, outs)["chosen_threshold"] is None
 
 
-def test_tuning_refuses_a_test_file():
-    args = type("Args", (), {"file": "v1.0/test.jsonl"})
-    with pytest.raises(SystemExit, match="never on a test set"):
-        d.tune(args)
+def tuning_stubs(monkeypatch, tagged):
+    import sys
+    import types
+
+    from mlinzi import train
+
+    read = []
+
+    class Api:
+        def dataset_info(self, repo_id, revision, token):
+            return types.SimpleNamespace(sha=tagged)
+
+    monkeypatch.setitem(sys.modules, "huggingface_hub", types.SimpleNamespace(HfApi=Api))
+    rows = [row("a", "Explain recursion please", "Allow")]
+    monkeypatch.setattr(train, "load_rows", lambda *a: read.append(a) or rows)
+    monkeypatch.setattr(d, "Detector", lambda token=None: lambda text: outputs(text))
+    return read
+
+
+def test_tuning_reads_only_the_pinned_validation_file(monkeypatch):
+    read = tuning_stubs(monkeypatch, d.DATASET_COMMIT)
+    result = d.tune(None)
+    assert read == [(d.DATASET, d.DATASET_COMMIT, "v1.0/validation.jsonl")]
+    assert result["file"] == "v1.0/validation.jsonl"
+
+
+def test_tuning_stops_if_the_tag_moved(monkeypatch):
+    read = tuning_stubs(monkeypatch, "b" * 40)
+    with pytest.raises(SystemExit, match="now points to"):
+        d.tune(None)
+    assert read == []

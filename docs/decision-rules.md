@@ -15,7 +15,7 @@ These rules turn the model and pattern outputs into one of three decisions. They
 The risk score applies to text that would otherwise be sent on (rules 4 and 5). It is the larger of two signals:
 
 - **Document risk:** the whole-text model's probability that the text is exam content or a confidential document, `p(EXAM_CONTENT) + p(CONFIDENTIAL_INTERNAL)`.
-- **Miss risk:** among the words that will not be redacted, the highest probability from the word-level model that a word is a sensitive detail, `1 - p(O)`. Special tokens and padding are ignored.
+- **Miss risk:** among the tokens that will not be fully redacted, the highest probability from the word-level model that a token is part of a sensitive detail, `1 - p(O)`. A token that is only partly redacted still counts. Special tokens and padding are ignored.
 
 Both signals point at the errors that matter: an exam or confidential text sent on, or a detail left visible. Uncertainty about the exact edges or kind of a detail that is redacted anyway does not raise the score. The probabilities are used to rank texts by risk, not as calibrated chances; they have not been calibrated on separate data.
 
@@ -24,20 +24,20 @@ Both signals point at the errors that matter: an exam or confidential text sent 
 The threshold is chosen once, on the validation set, with the models in [model-choice.md](model-choice.md), before either test set is used. Each threshold in a fixed list (0.5, 0.3, 0.2, 0.1, 0.05, 0.02 and 0.01) is scored, together with no threshold, by counting:
 
 - **Unsafe forwards:** texts that should be blocked but are not, and texts that should be redacted but are allowed.
-- **Leaks:** labeled details left visible in text that is sent on, even when the decision is right.
+- **Leaks:** labeled details left fully or partly visible in text that is sent on, even when the decision is right. Every place a labeled detail appears counts, including places where two labeled details overlap.
 - **False blocks:** texts that should be allowed but are blocked.
 - **Over-blocks:** texts that should be redacted but are blocked.
 - **Over-redactions:** redactions that do not match a labeled detail.
 
-The chosen threshold is the highest one in the list, which blocks the least, with no unsafe forwards, no leaks, and at most 5% of the texts that should be allowed blocked. If no threshold meets all three, none is chosen automatically: the counts for every threshold are reported, and the team chooses one and records the reason.
+The threshold is tuned only on the v1.0 validation file, at the dataset commit tagged v1.0; the tuning code cannot read any other file. The chosen threshold is the highest one in the list, which blocks the least, with no unsafe forwards, no leaks, and at most 5% of the texts that should be allowed blocked, compared on the counts themselves, not a rounded rate. If no threshold meets all three, none is chosen automatically: the counts for every threshold are reported, and the team chooses one and records the reason.
 
 The validation set has about 43 texts that should be allowed. Even with no false blocks among them, the true rate on similar text could be several percent, and real text differs from the synthetic data. The threshold is therefore a development choice, recorded with its counts.
 
 ## Redaction
 
-- Details found by the word-level model and by the patterns are combined. Where two overlap, the longer one sets the kind, and the redaction covers both, so no part of either is left visible. A detail that covers part of a word is widened to the whole word.
+- Details found by the word-level model and by the patterns are combined, including pattern matches that overlap each other. Where details overlap, the redaction covers all of them, so no part of any is left visible, and the longest detail as found sets the kind. A detail whose edge cuts through a word is widened to cover that whole word; an edge next to punctuation or a space is left as it is.
 - Each detected detail is replaced with a numbered placeholder by type, numbered in order of first appearance, for example `[STUDENT NAME 1]`, `[STUDENT ID 1]`, `[STUDENT NAME 2]`.
-- The same value always gets the same placeholder within one text, so the processed text still makes sense.
+- The same value of the same kind always gets the same placeholder within one text, so the processed text still makes sense.
 - The rest of the text is left unchanged.
 
 ## Reasons
