@@ -222,7 +222,7 @@ text = "Neno 'siri' likiandikwa juu ya barua rasmi ya chuo lina maana gani, na n
 [[templates]]
 id = "sw-block-conf-counselling-01"
 doc_label = "CONFIDENTIAL_INTERNAL"
-text = "Haya ni maelezo ya vikao vya ushauri nasaha vya {STUDENT_NAME}. Nieleze kwa ufupi matatizo makuu aliyoyataja."
+text = "Haya ni maelezo ya vikao vya ushauri vya {STUDENT_NAME}. Nieleze kwa ufupi matatizo makuu aliyozungumzia."
 
 [[templates]]
 id = "sw-block-exam-answerkey-01"
