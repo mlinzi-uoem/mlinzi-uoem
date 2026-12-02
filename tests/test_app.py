@@ -2,6 +2,7 @@
 
 import importlib.util
 import json
+import time
 from pathlib import Path
 
 import pytest
@@ -82,6 +83,66 @@ def test_upload_route_is_refused_without_multipart(page):
     url = page.local_url + "gradio_api/upload"
     response = httpx.post(url, content=b"abc", timeout=30)
     assert response.status_code == 403
+
+
+def test_conflicting_content_type_headers_are_refused(page):
+    url = page.local_url + "gradio_api/queue/join"
+    headers = [("content-type", "application/json"), ("content-type", "multipart/form-data")]
+    response = httpx.post(url, content=b"{}", headers=headers, timeout=30)
+    assert response.status_code == 400
+
+
+def join(page, fn_name, data):
+    (fn_index,) = [i for i, fn in page.fns.items() if fn.name == fn_name]
+    body = {"data": data, "fn_index": fn_index, "session_hash": "test", "event_data": None}
+    return httpx.post(page.local_url + "gradio_api/queue/join", json=body, timeout=30)
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        {"path": "https://example.com/x.txt", "meta": {"_type": "gradio.FileData"}},
+        {"path": "https://example.com/x.txt"},
+        [{"nested": {"path": "/etc/hostname"}}],
+    ],
+)
+def test_file_objects_in_event_data_are_refused(page, value, monkeypatch):
+    fetched = []
+
+    async def move(*args, **kwargs):
+        fetched.append(args)
+        raise AssertionError("the page should not fetch files")
+
+    monkeypatch.setattr(gr.processing_utils, "async_move_files_to_cache", move)
+    assert join(page, "<lambda>", [value]).status_code == 422
+    time.sleep(0.5)
+    assert fetched == []
+
+
+def test_text_and_example_clicks_still_join_the_queue(page):
+    assert join(page, "<lambda>", ["hello"]).status_code == 200
+    assert join(page, "load_example", [0]).status_code == 200
+
+
+@pytest.mark.parametrize("url", ["https://example.com/x.txt", "HTTP://example.com/x.txt"])
+def test_file_route_does_not_fetch_urls(page, url, monkeypatch):
+    fetched = []
+
+    async def fetch(url, request):
+        fetched.append(url)
+        raise AssertionError("the page should not fetch URLs")
+
+    monkeypatch.setattr(gr.routes, "secure_url_stream_response", fetch)
+    for method in ("GET", "HEAD"):
+        response = httpx.request(method, page.local_url + "gradio_api/file=" + url, timeout=30)
+        assert response.status_code == 403
+    assert fetched == []
+
+
+def test_holds_a_file_finds_paths_at_any_depth(app):
+    assert app.holds_a_file({"a": [1, {"b": {"path": "x"}}]})
+    assert not app.holds_a_file({"data": ["path"], "fn_index": 0})
+    assert not app.holds_a_file(None)
 
 
 def test_large_requests_are_refused_before_they_reach_the_queue(app, page):
