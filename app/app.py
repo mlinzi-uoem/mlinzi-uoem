@@ -46,8 +46,9 @@ MAX_BODY_BYTES = 64 * 1024
 
 
 class RequestLimits:
-    """Refuses uploads, since the page takes no files, and request bodies over
-    MAX_BODY_BYTES. Pure ASGI middleware, as the Starlette docs recommend."""
+    """Refuses uploads on any route, since the page takes no files, and
+    request bodies over MAX_BODY_BYTES. Pure ASGI middleware, as the
+    Starlette docs recommend."""
 
     def __init__(self, app):
         self.app = app
@@ -56,7 +57,12 @@ class RequestLimits:
         if scope["type"] != "http" or scope["method"] in ("GET", "HEAD", "OPTIONS"):
             await self.app(scope, receive, send)
             return
-        if scope["path"].rstrip("/").endswith("/gradio_api/upload"):
+        headers = dict(scope["headers"])
+        content_type = headers.get(b"content-type", b"").lower().lstrip()
+        # Gradio accepts files on more than one route, and they all send
+        # multipart form data, so refuse that everywhere, before reading it.
+        upload_route = scope["path"].rstrip("/").endswith("/gradio_api/upload")
+        if upload_route or content_type.startswith(b"multipart/"):
             await PlainTextResponse("Uploads are turned off.", 403)(scope, receive, send)
             return
         messages, size = [], 0

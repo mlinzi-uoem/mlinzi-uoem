@@ -69,10 +69,18 @@ def test_queue_is_bounded_and_runs_one_message_at_a_time(page):
     assert all(fn.concurrency_limit in ("default", 1) for fn in page.fns.values())
 
 
+@pytest.mark.parametrize("route", ["upload", "upload/", "process_recording", "component_server"])
 @pytest.mark.parametrize("content", [b"", b"a", b"abc"])
-def test_uploads_are_refused(page, content):
+def test_uploads_are_refused_on_every_route(page, route, content):
+    url = page.local_url + "gradio_api/" + route
+    for field in ("files", "file", "data"):
+        response = httpx.post(url, files={field: ("x.wav", content)}, timeout=30)
+        assert response.status_code == 403
+
+
+def test_upload_route_is_refused_without_multipart(page):
     url = page.local_url + "gradio_api/upload"
-    response = httpx.post(url, files={"files": ("x.txt", content)}, timeout=30)
+    response = httpx.post(url, content=b"abc", timeout=30)
     assert response.status_code == 403
 
 
