@@ -33,6 +33,10 @@ train = [
   "transformers>=5.24",
 ]
 
+# The demo page in app/app.py. Install together with train, which has the
+# libraries that run the models.
+demo = ["gradio>=6.33"]
+
 [dependency-groups]
 dev = [
   "pytest>=9.2",
