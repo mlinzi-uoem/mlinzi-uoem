@@ -1,8 +1,9 @@
 from pathlib import Path
 
+from test_decide import outputs
+
 from mlinzi.decide import REASONS, decide
 from mlinzi.demo import EMPTY, EXAMPLES, HEADINGS, MAX_CHARS, check, present
-from tests.test_decide import outputs
 
 EXAM = {"NONE": 0.01, "EXAM_CONTENT": 0.98, "CONFIDENTIAL_INTERNAL": 0.01}
 

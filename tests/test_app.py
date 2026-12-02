@@ -4,8 +4,7 @@ import importlib.util
 from pathlib import Path
 
 import pytest
-
-from tests.test_decide import outputs
+from test_decide import outputs
 
 gr = pytest.importorskip("gradio")
 httpx = pytest.importorskip("httpx")
