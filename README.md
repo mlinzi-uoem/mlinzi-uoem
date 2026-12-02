@@ -37,6 +37,7 @@ University staff increasingly use external AI tools for teaching, research and a
 ## Repository layout
 
 ```
+├── app/              Demo page: paste a message, see Allow, Redact or Block
 ├── data/             Templates and seed examples (the full dataset is on Hugging Face)
 ├── docs/             Labeling guide and decision rules
 ├── notebooks/        Google Colab notebooks for GPU training
@@ -62,6 +63,18 @@ pytest
 ```
 
 Copy `.env.example` to `.env` and add your own Hugging Face token. Never commit `.env`.
+
+### Running the demo
+
+The demo runs on a CPU and downloads the chosen models (about 2 GB) the first time.
+While the models are private, sign in first with `hf auth login` or set `HF_TOKEN`.
+
+```bash
+python -m pip install -e ".[train,demo]"
+python app/app.py
+```
+
+Then open http://127.0.0.1:7860. Add `--share` for a temporary public link.
 
 ## Team
 
