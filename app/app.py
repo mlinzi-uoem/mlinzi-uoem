@@ -15,9 +15,11 @@ import argparse
 import os
 
 import gradio as gr
+from starlette.middleware import Middleware
+from starlette.responses import PlainTextResponse
 
 from mlinzi.decide import Detector
-from mlinzi.demo import EXAMPLES, MAX_CHARS, check
+from mlinzi.demo import EXAMPLES, check
 
 ABOUT = """# MLINZI-UoEm
 
@@ -36,6 +38,45 @@ are blocked.
 FOOTER = """The rules behind each decision are in `docs/decision-rules.md`. The tool must
 never be used to monitor or report on what individual people type into AI tools."""
 
+#: Requests larger than this are refused before Gradio reads them. A message
+#: just over MAX_CHARS still fits, even as escaped JSON (up to 12 bytes per
+#: character), so the page blocks it as too long; this limit only bounds what
+#: can wait in the queue.
+MAX_BODY_BYTES = 64 * 1024
+
+
+class RequestLimits:
+    """Refuses uploads, since the page takes no files, and request bodies over
+    MAX_BODY_BYTES. Pure ASGI middleware, as the Starlette docs recommend."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http" or scope["method"] in ("GET", "HEAD", "OPTIONS"):
+            await self.app(scope, receive, send)
+            return
+        if scope["path"].rstrip("/").endswith("/gradio_api/upload"):
+            await PlainTextResponse("Uploads are turned off.", 403)(scope, receive, send)
+            return
+        messages, size = [], 0
+        while True:
+            message = await receive()
+            size += len(message.get("body", b""))
+            if size > MAX_BODY_BYTES:
+                await PlainTextResponse("Request too large.", 413)(scope, receive, send)
+                return
+            messages.append(message)
+            if message["type"] != "http.request" or not message.get("more_body", False):
+                break
+        replay = iter(messages)
+
+        async def replay_receive():
+            return next(replay, None) or await receive()
+
+        await self.app(scope, replay_receive, send)
+
+
 #: Settings for a page open to the public.
 QUEUE = {
     # Every request waits in the queue; the REST routes that skip it are closed.
@@ -48,8 +89,7 @@ QUEUE = {
 LAUNCH = {
     # Gradio would otherwise keep each message in the browser's run history.
     "run_history": False,
-    # The page takes no files; refuse anything sent to the upload route.
-    "max_file_size": 1,
+    "app_kwargs": {"middleware": [Middleware(RequestLimits)]},
 }
 
 
@@ -59,8 +99,9 @@ def build(detector) -> gr.Blocks:
         message = gr.Textbox(
             label="Message",
             lines=6,
-            max_length=MAX_CHARS,
             placeholder="Paste a message here, then press Check or Shift+Enter",
+            # No max_length: the browser would silently cut a long paste, and
+            # the cut text could pass. check() blocks the whole message instead.
         )
         button = gr.Button("Check", variant="primary")
         heading = gr.Markdown()
@@ -79,6 +120,11 @@ def build(detector) -> gr.Blocks:
     return page.queue(**QUEUE)
 
 
+def launch(page: gr.Blocks, **options):
+    """Start the page with the public settings. Used by main() and the tests."""
+    return page.launch(**options, **LAUNCH)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--host", default="127.0.0.1", help="address to listen on")
@@ -86,7 +132,7 @@ def main() -> None:
     parser.add_argument("--share", action="store_true", help="also create a temporary public link")
     args = parser.parse_args()
     detector = Detector(token=os.environ.get("HF_TOKEN"))
-    build(detector).launch(server_name=args.host, server_port=args.port, share=args.share, **LAUNCH)
+    launch(build(detector), server_name=args.host, server_port=args.port, share=args.share)
 
 
 if __name__ == "__main__":
