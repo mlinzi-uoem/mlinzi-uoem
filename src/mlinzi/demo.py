@@ -6,7 +6,13 @@ Gradio or the models.
 
 from __future__ import annotations
 
-from mlinzi.decide import PLACEHOLDER_NAMES, Result
+from collections.abc import Callable
+
+from mlinzi.decide import CHOSEN_THRESHOLD, PLACEHOLDER_NAMES, ModelOutputs, Result, decide
+
+#: Longer messages are blocked as too long without running the models. The
+#: models read at most 256 tokens, and real text that long has far more tokens.
+MAX_CHARS = 5000
 
 #: Example messages for the demo page, written for the demo only. They are not
 #: taken from the training, validation or test data.
@@ -19,17 +25,20 @@ EXAMPLES = [
 ]
 
 HEADINGS = {
-    "Allow": "Allow: this message can be sent as it is.",
-    "Redact": "Redact: send the processed message below, with personal details replaced.",
-    "Block": "Block: do not send this message to an AI tool.",
+    "Allow": "Allow: no sensitive details were found.",
+    "Redact": "Redact: check the suggested replacements before sharing.",
+    "Block": "Block: do not share this message with an AI tool.",
 }
+
+EMPTY = ("", "", "", None)
 
 
 def present(text: str, result: Result) -> tuple[str, str, str, dict]:
-    """The decision heading, the reason, the text to send, and the original
-    text with the details found marked, in the form gr.HighlightedText takes."""
+    """The decision heading, the reason, the suggested message, and the
+    original text with the details found marked, in the form
+    gr.HighlightedText takes."""
     heading = f"### {HEADINGS[result.decision]}"
-    to_send = "" if result.decision == "Block" else result.text
+    suggested = "" if result.decision == "Block" else result.text
     marked = {
         "text": text,
         "entities": [
@@ -37,4 +46,19 @@ def present(text: str, result: Result) -> tuple[str, str, str, dict]:
             for s in result.spans
         ],
     }
-    return heading, result.reason, to_send, marked
+    return heading, result.reason, suggested, marked
+
+
+def check(text: str | None, detector: Callable[[str], ModelOutputs]):
+    """What the page shows for ``text``. Blank input shows nothing. Text over
+    MAX_CHARS is blocked as too long without running the models or sending
+    the text back. Other text is checked exactly as given, so the marked
+    details line up with what was typed."""
+    if text is None or not text.strip():
+        return EMPTY
+    if len(text) > MAX_CHARS:
+        heading, reason, suggested, _ = present(
+            text, decide(text, ModelOutputs(doc_probs={}, too_long=True), CHOSEN_THRESHOLD)
+        )
+        return heading, reason, suggested, None
+    return present(text, decide(text, detector(text), CHOSEN_THRESHOLD))
