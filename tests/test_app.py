@@ -54,7 +54,7 @@ def test_messages_are_not_kept_in_the_browser_run_history(page):
 
 def test_the_textbox_does_not_cut_long_pastes(page):
     config = httpx.get(page.local_url + "config", timeout=30).json()
-    (message,) = [c for c in config["components"] if c["props"].get("label") == "Message"]
+    (message,) = [c for c in config["components"] if c["props"].get("label") == "Your message"]
     assert message["props"].get("max_length") is None
 
 
@@ -152,10 +152,34 @@ def test_large_requests_are_refused_before_they_reach_the_queue(app, page):
     assert response.status_code == 413
 
 
+def test_the_suggested_message_field_is_named_for_screen_readers(app, page):
+    # Gradio puts the copy button inside the field's label, so the page names
+    # the field itself when it loads.
+    config = httpx.get(page.local_url + "config", timeout=30).json()
+    (field,) = [c for c in config["components"] if c["props"].get("elem_id") == "suggested"]
+    assert field["props"]["label"] == "Suggested message"
+    assert app.LAUNCH["js"] == app.NAME_FIELDS
+    assert '"#suggested textarea"' in app.NAME_FIELDS
+    assert '"aria-label", "Suggested message"' in app.NAME_FIELDS
+
+
+def test_show_hides_the_parts_of_a_result_that_are_empty(app):
+    from mlinzi.demo import EMPTY
+
+    _, reason, suggested, marked = app.show(*EMPTY)
+    assert not reason["visible"] and not suggested["visible"] and not marked["visible"]
+    blocked = ("<div/>", "Too long.", "", None)
+    _, reason, suggested, marked = app.show(*blocked)
+    assert reason["visible"] and not suggested["visible"] and not marked["visible"]
+    found = {"text": "a", "entities": [{"entity": "EMAIL", "start": 0, "end": 1}]}
+    _, reason, suggested, marked = app.show("<div/>", "Why.", "[EMAIL 1]", found)
+    assert reason["visible"] and suggested["visible"] and marked["visible"]
+
+
 def test_page_still_answers_through_the_queue(page):
     client = gradio_client.Client(page.local_url, verbose=False)
     heading, *_ = client.predict("Email joy@example.ac.ke today", api_name="/check")
-    assert heading.startswith("### Redact")
+    assert "verdict-redact" in heading
 
 
 def test_message_over_the_character_limit_is_blocked_whole(app, page):
@@ -164,7 +188,7 @@ def test_message_over_the_character_limit_is_blocked_whole(app, page):
     assert len(json.dumps(text, ensure_ascii=True)) < app.MAX_BODY_BYTES
     client = gradio_client.Client(page.local_url, verbose=False)
     heading, reason, suggested, marked = client.predict(text, api_name="/check")
-    assert heading.startswith("### Block")
-    assert reason == REASONS["too_long"]
-    assert suggested == ""
-    assert marked is None
+    assert "verdict-block" in heading
+    assert reason["value"] == REASONS["too_long"]
+    assert suggested["value"] == "" and not suggested["visible"]
+    assert marked["value"] is None and not marked["visible"]

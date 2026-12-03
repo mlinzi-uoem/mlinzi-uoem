@@ -7,6 +7,7 @@ Gradio or the models.
 from __future__ import annotations
 
 from collections.abc import Callable
+from html import escape
 
 from mlinzi.decide import CHOSEN_THRESHOLD, PLACEHOLDER_NAMES, ModelOutputs, Result, decide
 
@@ -24,20 +25,50 @@ EXAMPLES = [
     "ya recursion. 2. Andika programu inayopanga orodha ya namba.",
 ]
 
-HEADINGS = {
-    "Allow": "Allow: no sensitive details were found.",
-    "Redact": "Redact: check the suggested replacements before sharing.",
-    "Block": "Block: do not share this message with an AI tool.",
+#: For each decision: what it means for the person about to share the message.
+MEANINGS = {
+    "Allow": "No sensitive details were found.",
+    "Redact": (
+        "Personal details were found and replaced. Check the suggested message before sharing it."
+    ),
+    "Block": "Do not share this message with an AI tool.",
 }
 
-EMPTY = ("", "", "", None)
+#: Simple shapes beside the decision, so it is not shown by color alone: a tick,
+#: a crossed-out eye (hidden details) and a no-entry sign.
+_ICONS = {
+    "Allow": '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+    "Redact": (
+        '<path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6z"/>'
+        '<circle cx="12" cy="12" r="2.5"/><path d="M4 4l16 16"/>'
+    ),
+    "Block": '<circle cx="12" cy="12" r="8"/><path d="M6.5 17.5l11-11"/>',
+}
+
+EMPTY_VERDICT = (
+    '<div class="verdict verdict-empty" role="status">'
+    '<p class="verdict-meaning">The result appears here.</p></div>'
+)
+
+EMPTY = (EMPTY_VERDICT, "", "", None)
+
+
+def verdict_html(decision: str) -> str:
+    """The decision as the page shows it: the word, a shape and its meaning."""
+    icon = (
+        '<svg class="verdict-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none"'
+        f' stroke="currentColor" stroke-width="2.4" stroke-linecap="round">{_ICONS[decision]}</svg>'
+    )
+    return (
+        f'<div class="verdict verdict-{decision.lower()}" role="status">{icon}'
+        f'<div><p class="verdict-word">{escape(decision)}</p>'
+        f'<p class="verdict-meaning">{escape(MEANINGS[decision])}</p></div></div>'
+    )
 
 
 def present(text: str, result: Result) -> tuple[str, str, str, dict]:
-    """The decision heading, the reason, the suggested message, and the
-    original text with the details found marked, in the form
-    gr.HighlightedText takes."""
-    heading = f"### {HEADINGS[result.decision]}"
+    """The decision, the reason, the suggested message, and the original text
+    with the details found marked, in the form gr.HighlightedText takes."""
     suggested = "" if result.decision == "Block" else result.text
     marked = {
         "text": text,
@@ -46,7 +77,7 @@ def present(text: str, result: Result) -> tuple[str, str, str, dict]:
             for s in result.spans
         ],
     }
-    return heading, result.reason, suggested, marked
+    return verdict_html(result.decision), result.reason, suggested, marked
 
 
 def check(text: str | None, detector: Callable[[str], ModelOutputs]):
@@ -57,8 +88,8 @@ def check(text: str | None, detector: Callable[[str], ModelOutputs]):
     if text is None or not text.strip():
         return EMPTY
     if len(text) > MAX_CHARS:
-        heading, reason, suggested, _ = present(
+        verdict, reason, suggested, _ = present(
             text, decide(text, ModelOutputs(doc_probs={}, too_long=True), CHOSEN_THRESHOLD)
         )
-        return heading, reason, suggested, None
+        return verdict, reason, suggested, None
     return present(text, decide(text, detector(text), CHOSEN_THRESHOLD))
