@@ -25,8 +25,9 @@ from mlinzi.demo import EMPTY_VERDICT, EXAMPLES, check
 MASTHEAD = """
 <header class="masthead">
   <h1>MLINZI-UoEm</h1>
-  <p class="tagline">Check a message before you paste it into an AI tool such as ChatGPT.
-  It reads English, Kiswahili and messages that mix the two.</p>
+  <p class="tagline">Detects sensitive university information in a message before it
+  reaches an AI tool such as ChatGPT. It reads English, Kiswahili and messages that mix
+  the two.</p>
   <p class="caution">Research prototype trained on synthetic data. It can miss sensitive
   details, so please do not enter real personal information.</p>
 </header>
