@@ -152,6 +152,17 @@ def test_large_requests_are_refused_before_they_reach_the_queue(app, page):
     assert response.status_code == 413
 
 
+def test_the_suggested_message_field_is_named_for_screen_readers(app, page):
+    # Gradio puts the copy button inside the field's label, so the page names
+    # the field itself when it loads.
+    config = httpx.get(page.local_url + "config", timeout=30).json()
+    (field,) = [c for c in config["components"] if c["props"].get("elem_id") == "suggested"]
+    assert field["props"]["label"] == "Suggested message"
+    assert app.LAUNCH["js"] == app.NAME_FIELDS
+    assert '"#suggested textarea"' in app.NAME_FIELDS
+    assert '"aria-label", "Suggested message"' in app.NAME_FIELDS
+
+
 def test_show_hides_the_parts_of_a_result_that_are_empty(app):
     from mlinzi.demo import EMPTY
 

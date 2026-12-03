@@ -62,6 +62,8 @@ THEME = gr.themes.Base(
     block_shadow_dark="none",
     input_background_fill="#FFFFFF",
     input_background_fill_dark="#111815",
+    input_placeholder_color="#5E6C65",
+    input_placeholder_color_dark="#97A79F",
     button_primary_background_fill="#0E5A4F",
     button_primary_background_fill_hover="#0A463D",
     button_primary_background_fill_dark="#3FA08F",
@@ -117,8 +119,27 @@ CSS = """
 .verdict-meaning { margin: 0.4rem 0 0; font-size: 1.05rem; line-height: 1.45; }
 .verdict-empty .verdict-meaning { margin: 0; color: var(--quiet); }
 #workspace { gap: 2rem; align-items: flex-start; }
-footer { opacity: 0.8; }
+footer, footer * { opacity: 1 !important; color: var(--quiet) !important; }
+/* Details found: solid colors with enough contrast in both modes. */
+.token.highlighted { background: #F3D7A6 !important; }
+.token.highlighted, .token.highlighted * { color: #1B2620 !important; }
+/* One selector per rule: Gradio rewrites a leading .dark only once per rule. */
+.dark .token.highlighted { background: #5C4210 !important; color: #FBF0DD !important; }
+.dark .token.highlighted .text { color: #FBF0DD !important; }
 """
+
+#: Gradio puts the copy button inside the field's <label>, so the label names
+#: the button and the field itself has no name for screen readers. Name it.
+NAME_FIELDS = """() => {
+  const name = () => {
+    const field = document.querySelector("#suggested textarea");
+    if (field && !field.hasAttribute("aria-label")) {
+      field.setAttribute("aria-label", "Suggested message");
+    }
+  };
+  new MutationObserver(name).observe(document.body, {childList: true, subtree: true});
+  name();
+}"""
 
 #: On a narrow screen the result is below the message box; bring it into view.
 SHOW_RESULT = """() => {
@@ -227,6 +248,7 @@ LAUNCH = {
     "run_history": False,
     "theme": THEME,
     "css": CSS,
+    "js": NAME_FIELDS,
     # Only the "Built with Gradio" link; the page is not meant to be used as an API.
     "footer_links": ["gradio"],
     "app_kwargs": {"middleware": [Middleware(RequestLimits)]},
@@ -273,6 +295,7 @@ def build(detector) -> gr.Blocks:
                     interactive=False,
                     buttons=["copy"],
                     visible=False,
+                    elem_id="suggested",
                 )
                 marked = gr.HighlightedText(
                     label="Details found",

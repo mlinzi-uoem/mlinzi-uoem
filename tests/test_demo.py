@@ -75,6 +75,10 @@ def test_text_at_the_limit_is_still_checked():
     assert heading == verdict_html("Allow")
 
 
+def test_redact_asks_people_to_check_the_suggested_message():
+    assert "Check the suggested message before sharing it." in MEANINGS["Redact"]
+
+
 def test_every_decision_has_a_meaning_and_its_own_shape():
     assert set(MEANINGS) == {"Allow", "Redact", "Block"}
     shapes = set()

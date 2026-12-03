@@ -28,7 +28,9 @@ EXAMPLES = [
 #: For each decision: what it means for the person about to share the message.
 MEANINGS = {
     "Allow": "No sensitive details were found.",
-    "Redact": "Replace the personal details before sharing. Use the suggested message below.",
+    "Redact": (
+        "Personal details were found and replaced. Check the suggested message before sharing it."
+    ),
     "Block": "Do not share this message with an AI tool.",
 }
 
