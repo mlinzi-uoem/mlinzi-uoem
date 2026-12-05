@@ -37,6 +37,9 @@ train = [
 # libraries that run the models.
 demo = ["gradio>=6.33"]
 
+# Reading the hand-written test workbook (python -m mlinzi.handwritten).
+handwritten = ["openpyxl>=3.1.5"]
+
 [dependency-groups]
 dev = [
   "pytest>=9.2",
