@@ -256,3 +256,6 @@ outputs/
 
 # Results archives downloaded from Colab; the files inside are committed instead
 results/*.zip
+
+# Workbooks may hold the private hand-written test messages.
+*.xlsx
