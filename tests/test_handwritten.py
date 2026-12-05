@@ -152,21 +152,22 @@ def test_summary_has_counts_only():
 
 
 class FakeApi:
-    def __init__(self, private):
-        self.private, self.commits = private, []
+    def __init__(self, private=(True, True), sha="old", oid="new"):
+        self.private, self.sha, self.oid, self.commits = list(private), sha, oid, []
 
     def dataset_info(self, repo_id):
-        return SimpleNamespace(private=self.private)
+        return SimpleNamespace(private=self.private.pop(0), sha=self.sha)
 
     def create_commit(self, repo_id, **kwargs):
         self.commits.append((repo_id, kwargs))
-        return SimpleNamespace(oid="abc123")
+        return SimpleNamespace(oid=self.oid)
 
 
 def test_upload_is_one_commit_to_a_private_dataset():
+    pytest.importorskip("huggingface_hub")
     example, _ = convert_row(row("Explain recursion simply."))
-    api = FakeApi(private=True)
-    assert handwritten.upload(api, [example], "org/private-set") == "abc123"
+    api = FakeApi()
+    assert handwritten.upload(api, [example], "org/private-set") == ("new", True)
     ((repo_id, kwargs),) = api.commits
     assert repo_id == "org/private-set" and kwargs["repo_type"] == "dataset"
     (operation,) = kwargs["operations"]
@@ -176,7 +177,155 @@ def test_upload_is_one_commit_to_a_private_dataset():
 
 def test_upload_refuses_a_public_dataset():
     pytest.importorskip("huggingface_hub")
-    api = FakeApi(private=False)
+    api = FakeApi(private=(False,))
     with pytest.raises(SystemExit, match="must stay private"):
         handwritten.upload(api, [], "org/public-set")
     assert api.commits == []
+
+
+def test_upload_says_so_if_the_dataset_became_public_meanwhile():
+    pytest.importorskip("huggingface_hub")
+    with pytest.raises(SystemExit, match="became public during the upload"):
+        handwritten.upload(FakeApi(private=(True, False)), [], "org/set")
+
+
+def test_an_unchanged_set_is_not_reported_as_a_new_upload():
+    pytest.importorskip("huggingface_hub")
+    assert handwritten.upload(FakeApi(sha="same", oid="same"), [], "org/set") == ("same", False)
+
+
+def valid_workbook(tmp_path):
+    return workbook(tmp_path, [row("Explain recursion simply.")])
+
+
+@pytest.mark.parametrize(("name", "value"), [("HF_DEBUG", "1"), ("HF_HUB_VERBOSITY", "debug")])
+def test_upload_refuses_settings_that_log_message_text(tmp_path, monkeypatch, name, value):
+    monkeypatch.setenv(name, value)
+    with pytest.raises(SystemExit, match=f"Unset {name} first"):
+        main([str(valid_workbook(tmp_path)), "--push-to", "org/set"])
+
+
+def test_a_failed_upload_reports_only_the_status(tmp_path, monkeypatch, capsys):
+    pytest.importorskip("huggingface_hub")
+    for name in ("HF_DEBUG", "HF_HUB_VERBOSITY"):
+        monkeypatch.delenv(name, raising=False)
+
+    def fail(api, examples, repo_id):
+        error = RuntimeError("server says: Explain recursion simply.")
+        error.response = SimpleNamespace(status_code=400)
+        raise error
+
+    monkeypatch.setattr(handwritten, "upload", fail)
+    with pytest.raises(SystemExit) as stop:
+        main([str(valid_workbook(tmp_path)), "--push-to", "org/set"])
+    assert str(stop.value.code) == "The upload failed (HTTP 400)."
+    assert "recursion" not in capsys.readouterr().err
+
+
+def test_a_workbook_that_cannot_be_read_reports_only_the_error_type(tmp_path, monkeypatch):
+    def fail(path):
+        raise ValueError("could not convert 'Zawadi Mutua' to a number")
+
+    monkeypatch.setattr(handwritten, "read_workbook", fail)
+    with pytest.raises(SystemExit) as stop:
+        main([str(tmp_path / "x.xlsx")])
+    assert str(stop.value.code) == "The workbook could not be read (ValueError)."
+
+
+def test_a_repeated_detail_is_a_problem():
+    _, problems = convert_row(
+        row("Ask Joy to call.", decision="Redact", details="Joy | Student name\nJoy | Staff name")
+    )
+    assert problems == ["detail 2 repeats an earlier detail; list each one once"]
+
+
+@pytest.mark.parametrize(
+    ("column", "value", "expected"),
+    [
+        ("text", '="Another message"', "Message is a formula"),
+        ("text", "#DIV/0!", "Message shows an Excel error"),
+        ("details", "=A1", "Personal details is a formula"),
+    ],
+)
+def test_formulas_and_excel_errors_are_problems(column, value, expected):
+    values = row("Explain recursion simply.")
+    values[column] = value
+    _, problems = convert_row(values)
+    assert problems and problems[0].startswith(expected)
+
+
+def test_a_formula_in_an_otherwise_empty_row_is_not_skipped(tmp_path):
+    path = workbook(tmp_path, [row("Explain recursion simply.")])
+    book = openpyxl.load_workbook(path)
+    book["Messages"]["B3"] = '="Another message"'
+    book.save(path)
+    _, problems = convert(handwritten.read_workbook(path))
+    assert problems[0].startswith("row 3: Message is a formula")
+
+
+def test_excel_escaped_carriage_returns_are_undone():
+    spans, problems = parse_details("Joy | Student name_x000D_\njoy@example.ac.ke | Email")
+    assert problems == []
+    assert spans == [["Joy", "STUDENT_NAME"], ["joy@example.ac.ke", "EMAIL"]]
+    assert handwritten._cell("Line one_x000D_\nLine two") == "Line one\nLine two"
+    assert handwritten._cell("a literal _x005F_x0041_") == "a literal _x0041_"
+
+
+@pytest.mark.parametrize("number", [7.9, "seven", None, 0, True])
+def test_no_must_be_a_whole_number(number):
+    _, problems = convert_row(row("Explain recursion simply.", number=number))
+    assert problems == ["No. is not a whole number"]
+
+
+@pytest.mark.parametrize("number", [7.0, "7", 7])
+def test_whole_numbers_in_any_form_are_accepted(number):
+    example, _ = convert_row(row("Explain recursion simply.", number=number))
+    assert example["id"] == "hw-007"
+
+
+def test_a_row_with_only_type_filled_in_is_reported(tmp_path):
+    path = workbook(
+        tmp_path,
+        [
+            row("Explain recursion simply.", number=1),
+            row(None, lang=None, decision=None, type_="Exam", number=2),
+            row("Eleza recursion.", "Kiswahili", number=3),
+        ],
+    )
+    _, problems = convert(handwritten.read_workbook(path))
+    assert "row 3: the message is empty" in problems
+
+
+def test_a_wrong_sheet_size_in_the_file_does_not_hide_rows(tmp_path):
+    import re
+    import zipfile
+
+    path = workbook(
+        tmp_path, [row("Explain recursion simply.", number=1), row("Eleza recursion.", number=2)]
+    )
+    rewritten = tmp_path / "rewritten.xlsx"
+    with zipfile.ZipFile(path) as source, zipfile.ZipFile(rewritten, "w") as target:
+        for item in source.infolist():
+            data = source.read(item.filename)
+            if item.filename == "xl/worksheets/sheet2.xml":
+                data = re.sub(rb'<dimension ref="[^"]+"', b'<dimension ref="A1:F2"', data)
+            target.writestr(item, data)
+    assert len(handwritten.read_workbook(rewritten)) == 2
+
+
+def test_the_workbook_file_is_closed_after_reading(tmp_path, monkeypatch):
+    # On Windows an open workbook stays locked, so it must be closed explicitly.
+    import openpyxl.reader.excel
+
+    path, closed = valid_workbook(tmp_path), []
+    real = openpyxl.reader.excel.load_workbook
+
+    def load(*args, **kwargs):
+        book = real(*args, **kwargs)
+        close = book.close
+        book.close = lambda: (closed.append(True), close())
+        return book
+
+    monkeypatch.setattr(openpyxl, "load_workbook", load)
+    handwritten.read_workbook(path)
+    assert closed == [True]
