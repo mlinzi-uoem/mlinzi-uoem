@@ -136,7 +136,7 @@ def test_the_workbook_is_read_and_summarized_without_blank_rows(tmp_path, capsys
 
 def test_repeated_numbers_and_messages_are_problems():
     examples, problems = convert([(2, row("Same text", number=1)), (3, row("Same text", number=1))])
-    assert "No. 1 is used more than once" in problems
+    assert "rows 2, 3 have the same No." in problems
     assert "1 message(s) appear twice" in problems
 
 
@@ -215,8 +215,9 @@ class FakeApi:
         self.calls.append("dataset_info")
         return SimpleNamespace(private=self.private.pop(0), sha=self.sha)
 
-    def get_paths_info(self, repo_id, paths, repo_type):
+    def get_paths_info(self, repo_id, paths, revision, repo_type):
         self.calls.append("get_paths_info")
+        self.compared_at = revision
         if self.remote is None:
             return []
         blob = hashlib.sha1(b"blob %d\0" % len(self.remote) + self.remote).hexdigest()
@@ -270,6 +271,8 @@ def test_an_identical_set_sends_nothing_even_if_others_committed(example):
     api = FakeApi(remote=jsonl([example]), sha="someone-elses-commit")
     assert handwritten.upload(api, [example], "org/set") == ("someone-elses-commit", False)
     assert "create_commit" not in api.calls
+    # The file compared is the one at the commit that is reported.
+    assert api.compared_at == "someone-elses-commit"
 
 
 def test_an_uncertain_upload_still_checks_visibility(example):
@@ -387,6 +390,18 @@ def test_a_bad_no_with_a_detail_in_it_never_reaches_a_traceback(tmp_path, capsys
     printed = capsys.readouterr()
     assert "row 2: No. is not a whole number" in printed.out
     assert "0711" not in printed.out + printed.err
+
+
+def test_a_repeated_no_does_not_print_the_value(tmp_path, capsys):
+    same = 711222333
+    path = workbook(
+        tmp_path,
+        [row("Explain recursion simply.", number=same), row("Eleza recursion.", number=same)],
+    )
+    with pytest.raises(SystemExit):
+        main([str(path)])
+    out = capsys.readouterr().out
+    assert "rows 2, 3 have the same No." in out and str(same) not in out
 
 
 def test_a_repeated_detail_is_a_problem():

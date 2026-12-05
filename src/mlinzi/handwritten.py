@@ -193,16 +193,22 @@ def read_workbook(path: Path) -> list[tuple[int, dict]]:
 
 
 def convert(rows: list[tuple[int, dict]]) -> tuple[list[dict], list[str]]:
-    examples, problems = [], []
+    examples, problems, rows_by_id = [], [], {}
     for row_number, values in rows:
         example, found = convert_row(values)
         problems += [f"row {row_number}: {p}" for p in found]
         if example:
             examples.append(example)
+            rows_by_id.setdefault(example["id"], []).append(row_number)
     if not rows:
         problems.append("no filled-in rows were found on the Messages sheet")
-    ids = Counter(e["id"] for e in examples)
-    problems += [f"No. {int(i[3:])} is used more than once" for i, n in ids.items() if n > 1]
+    # Name the rows, not the number: a value pasted into No. by mistake could
+    # be a detail from a message.
+    problems += [
+        "rows " + ", ".join(map(str, numbers)) + " have the same No."
+        for numbers in rows_by_id.values()
+        if len(numbers) > 1
+    ]
     texts = Counter(e["text"] for e in examples)
     problems += [f"{n - 1} message(s) appear twice" for n in texts.values() if n > 1]
     return examples, problems
@@ -219,9 +225,9 @@ def summary(examples: list[dict]) -> str:
     return "\n".join(lines)
 
 
-def _same_file(api, repo_id: str, data: bytes) -> bool:
-    """Whether test.jsonl on the Hub already holds exactly these bytes."""
-    files = api.get_paths_info(repo_id, [FILENAME], repo_type="dataset")
+def _same_file(api, repo_id: str, revision: str, data: bytes) -> bool:
+    """Whether test.jsonl at that commit already holds exactly these bytes."""
+    files = api.get_paths_info(repo_id, [FILENAME], revision=revision, repo_type="dataset")
     if not files:
         return False
     lfs = getattr(files[0], "lfs", None)
@@ -257,7 +263,7 @@ def upload(api, examples: list[dict], repo_id: str) -> tuple[str, bool]:
     if not before.private:
         raise SystemExit(f"{repo_id} is public. The hand-written set must stay private.")
     data = "".join(json.dumps(e, ensure_ascii=False) + "\n" for e in examples).encode()
-    if _same_file(api, repo_id, data):
+    if _same_file(api, repo_id, before.sha, data):
         return before.sha, False
     try:
         commit = api.create_commit(
