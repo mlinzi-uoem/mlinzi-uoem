@@ -7,9 +7,9 @@ Each file records one evaluation run with the dataset version, the code commit a
 `notebooks/04-final-evaluation.ipynb` at commit `af6cbec` ran the final evaluation once, by the rules fixed in `docs/model-choice.md` before either test set was opened, on a Tesla T4:
 
 - **v1.0 test set**: the 134 examples of dataset `v1.0` (commit `f35d26b`) kept aside from training and threshold tuning. Generated like the training data, with templates not used in training; some are reworded versions of other test examples.
-- **Hand-written test set**: 120 messages written by a person, not generated and without AI tools, in `mlinzi-uoem/mlinzi-test-handwritten` (commit `7b2405d`, private): 55 English, 45 Kiswahili and 20 mixed; 40 Allow, 50 Redact and 30 Block (12 exam, 18 confidential); 132 personal details.
+- **Hand-written test set**: 120 human-written synthetic messages, written by a person without AI tools, with made-up names and details rather than real records ([collection protocol](https://github.com/mlinzi-uoem/mlinzi-uoem/issues/12)), in `mlinzi-uoem/mlinzi-test-handwritten` (commit `7b2405d`, private): 55 English, 45 Kiswahili and 20 mixed; 40 Allow, 50 Redact and 30 Block (12 exam, 18 confidential); 132 personal details.
 
-Before either test set was opened, `preflight.json` records that every check passed, including that all 20 recorded runs reproduced their validation scores exactly in this setup. Mistakes are listed in `tool.json` by example id only, since the hand-written set is private. Nothing here was used to change the models, the seed or the threshold.
+Before either test set was opened, `preflight.json` records that every check passed, including that all 20 recorded runs reproduced their recorded validation classification scores exactly in this setup. Mistakes are listed in `tool.json` by example ID only, since the hand-written set is private. Nothing here was used to change the models, the seed or the threshold.
 
 ### The tool (`tool.json`)
 
@@ -26,7 +26,7 @@ The chosen models (AfroXLMR-base, seed 46) with threshold 0.5 and the rules in `
 | Confidential texts blocked | 21 of 23 | 11 of 18 |
 | Redact texts blocked instead | 5 of 49 | 1 of 50 |
 | Redact texts allowed with nothing replaced | 0 of 49 | 1 of 50 |
-| Replacements of text that was not a labeled detail | 4 | 11 |
+| Replacements with no overlap with any labeled detail | 4 | 11 |
 
 By language:
 
@@ -36,17 +36,17 @@ By language:
 | Kiswahili | 56 of 56 (100%) | 0 of 51 | 40 of 45 (88.9%) | 2 of 66 (3.0%) |
 | Mixed | 15 of 20 (75.0%) | 0 of 17 | 17 of 20 (85.0%) | 2 of 27 (7.4%) |
 
-- **Personal details carry over well to human writing.** 122 of 132 hand-written details were hidden. Seven of the ten left visible are staff names.
+- **The tool kept most hand-written personal details from being sent.** 122 of 132 were not left visible. This counts the whole tool: details hidden by the detail model or the regular expressions, and every detail in a text that was blocked. It does not measure the detail model on its own; see the runs below for that. Seven of the ten details left visible are staff names.
 - **No hand-written text that should be allowed was blocked or redacted.**
-- **Recognizing exam and confidential content is the main weakness on human writing.** 12 of the 30 hand-written Block texts were sent on: 8 allowed and 4 with only their details replaced. On generated text, 41 of 43 were blocked. The whole-text model appears to have learned the generated wording more than the ways people ask for this kind of help, as the one text missed in threshold tuning had already shown (`docs/decision-rules.md`).
-- On the v1.0 test set, all 5 mixed-language mistakes are Redact texts blocked because the models were uncertain: safe for privacy, but more cautious than needed.
-- These are small test sets: one text changes a hand-written rate by about 0.8 points, and one Block text changes the share sent on by about 3 points.
+- **Recognizing exam and confidential content is the main weakness on human writing.** 12 of the 30 hand-written Block texts were sent on: 8 were allowed and 4 received a Redact decision instead of Block. On generated text, 41 of 43 were blocked. One possible reason, not tested here, is that the whole-text model learned the wording of the generated data more than the ways people ask for this kind of help.
+- On the v1.0 test set, all five incorrect decisions on mixed-language texts are Redact texts blocked because the models were uncertain: safe for privacy, but more cautious than needed. Two other mixed-language texts were correctly redacted but had extra text replaced.
+- These are small test sets. On the hand-written set, one text changes the share of decisions right by about 0.8 percentage points, the share of safe texts flagged by 2.5 points, and the share of Block texts sent on by about 3.3 points.
 
 ### Against the baselines (`baselines.json`)
 
 The regular expressions in `mlinzi.patterns` and Microsoft Presidio, scored on the same texts. Neither can block a text, so they cannot handle exam or confidential content. "Details left visible" is computed the same way for every method: each place a labeled detail appears counts as visible if any part of it would be sent on.
 
-| | Decisions right: v1.0 test | Hand-written | Details left visible: v1.0 test | Hand-written | Safe texts flagged: hand-written |
+| | Decisions right: v1.0 test | Decisions right: hand-written | Details left visible: v1.0 test | Details left visible: hand-written | Safe texts flagged: hand-written |
 |---|---|---|---|---|---|
 | MLINZI-UoEm | 92.5% | 88.3% | 0.9% | 7.6% | 0% |
 | Presidio | 44.8% | 64.2% | 35.3% | 31.1% | 30.0% |
@@ -56,7 +56,7 @@ Every Block text counts as a wrong decision for the baselines, since they never 
 
 ### AfroXLMR-base and XLM-R-base, all 20 runs (`runs.json`)
 
-All five runs of each base model on each task, scored on their raw predictions without the threshold, so that no run is favored by tuning. Detail F1 for word-level details; for the whole-text label, macro F1 (the mean of the F1 for each of the three labels), since accuracy hides misses on the two smaller labels.
+All five runs of each base model on each task, scored on their raw predictions without the threshold, so that no run is favored by tuning. Detail F1 for word-level details; for the whole-text label, macro F1 (the mean of the F1 for each of the three labels), since accuracy hides misses on the two smaller labels. SD is the sample standard deviation across the five seeds.
 
 | Model | Task and score | v1.0 test: mean ± SD (range) | Hand-written: mean ± SD (range) |
 |---|---|---|---|
@@ -65,7 +65,7 @@ All five runs of each base model on each task, scored on their raw predictions w
 | AfroXLMR-base | whole-text label, macro F1 | 0.951 ± 0.077 (0.814 to 1.000) | 0.804 ± 0.021 (0.770 to 0.826) |
 | XLM-R-base | whole-text label, macro F1 | 0.845 ± 0.084 (0.754 to 0.945) | 0.762 ± 0.084 (0.647 to 0.834) |
 
-- **On hand-written text, XLM-R-base found word-level details better on average** (0.827 against 0.758), with all five of its runs above AfroXLMR-base's best. On the v1.0 test set the order is reversed, within the spread between seeds.
+- **On hand-written text, XLM-R-base had higher detail F1 on average** (0.827 against 0.758), with all five of its runs above AfroXLMR-base's best. On the v1.0 test set AfroXLMR-base had the higher mean, and the ranges of the two models overlapped.
 - On the whole-text label, AfroXLMR-base scored higher on average on both sets and varied less on hand-written text.
 - The chosen seed 46 had AfroXLMR-base's best hand-written detail F1 (0.793) and its lowest v1.0 test scores on both tasks (0.904 and 0.814), so choosing it by validation score did not carry over to the v1.0 test set.
 - AfroXLMR-base was chosen from validation results before testing, as the rules require, so these results do not change the choice. They suggest that a future version should compare the base models again on human-written validation data.
