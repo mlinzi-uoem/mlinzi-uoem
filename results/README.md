@@ -7,7 +7,7 @@ Each file records one evaluation run with the dataset version, the code commit a
 `notebooks/04-final-evaluation.ipynb` at commit `af6cbec` ran the final evaluation once, by the rules fixed in `docs/model-choice.md` before either test set was opened, on a Tesla T4:
 
 - **v1.0 test set**: the 134 examples of dataset `v1.0` (commit `f35d26b`) kept aside from training and threshold tuning. Generated like the training data, with templates not used in training; some are reworded versions of other test examples.
-- **Hand-written test set**: 120 human-written synthetic messages, written by a person without AI tools, with made-up names and details rather than real records ([collection protocol](https://github.com/mlinzi-uoem/mlinzi-uoem/issues/12)), in `mlinzi-uoem/mlinzi-test-handwritten` (commit `7b2405d`, private): 55 English, 45 Kiswahili and 20 mixed; 40 Allow, 50 Redact and 30 Block (12 exam, 18 confidential); 132 personal details.
+- **Hand-written test set**: 120 human-written synthetic messages, written by a person without AI tools, with made-up names and details rather than real records ([collection protocol](https://github.com/mlinzi-uoem/mlinzi-uoem/issues/12)), in `mlinzi-uoem/mlinzi-test-handwritten` (commit `7b2405d`, private): 55 English, 45 Kiswahili and 20 mixed; 40 Allow, 50 Redact and 30 Block (12 exam, 18 confidential); 132 labeled detail occurrences (a detail that appears twice counts twice).
 
 Before either test set was opened, `preflight.json` records that every check passed, including that all 20 recorded runs reproduced their recorded validation classification scores exactly in this setup. Mistakes are listed in `tool.json` by example ID only, since the hand-written set is private. Nothing here was used to change the models, the seed or the threshold.
 
@@ -20,8 +20,8 @@ The chosen models (AfroXLMR-base, seed 46) with threshold 0.5 and the rules in `
 | Decisions right | 124 of 134 (92.5%) | 106 of 120 (88.3%) |
 | Texts that should be allowed but were blocked | 2 of 42 (4.8%) | 0 of 40 |
 | Texts that should be allowed but were redacted | 1 of 42 | 0 of 40 |
-| Labeled details left visible | 1 of 116 (0.9%) | 10 of 132 (7.6%) |
-| Block texts sent on (allowed or only redacted) | 2 of 43 | 12 of 30 |
+| Labeled detail occurrences left visible | 1 of 116 (0.9%) | 10 of 132 (7.6%) |
+| Block texts that would have been sent on (allowed or redacted) | 2 of 43 | 12 of 30 |
 | Exam texts blocked | 20 of 20 | 7 of 12 |
 | Confidential texts blocked | 21 of 23 | 11 of 18 |
 | Redact texts blocked instead | 5 of 49 | 1 of 50 |
@@ -36,11 +36,11 @@ By language:
 | Kiswahili | 56 of 56 (100%) | 0 of 51 | 40 of 45 (88.9%) | 2 of 66 (3.0%) |
 | Mixed | 15 of 20 (75.0%) | 0 of 17 | 17 of 20 (85.0%) | 2 of 27 (7.4%) |
 
-- **The tool kept most hand-written personal details from being sent.** 122 of 132 were not left visible. This counts the whole tool: details hidden by the detail model or the regular expressions, and every detail in a text that was blocked. It does not measure the detail model on its own; see the runs below for that. Seven of the ten details left visible are staff names.
+- **The tool would have kept most hand-written personal details from being sent.** 122 of the 132 labeled detail occurrences would not have been left visible. This counts the whole tool: details hidden by the detail model or the regular expressions, and every detail in a text that was blocked. It does not measure the detail model on its own; see the runs below for that. Seven of the ten details left visible are staff names.
 - **No hand-written text that should be allowed was blocked or redacted.**
-- **Recognizing exam and confidential content is the main weakness on human writing.** 12 of the 30 hand-written Block texts were sent on: 8 were allowed and 4 received a Redact decision instead of Block. On generated text, 41 of 43 were blocked. One possible reason, not tested here, is that the whole-text model learned the wording of the generated data more than the ways people ask for this kind of help.
+- **Recognizing exam and confidential content is the main weakness on human writing.** 12 of the 30 hand-written Block texts would have been sent on: 8 were allowed and 4 received a Redact decision instead of Block. On generated text, 41 of 43 were blocked. One possible reason, not tested here, is that the whole-text model learned the wording of the generated data more than the ways people ask for this kind of help.
 - On the v1.0 test set, all five incorrect decisions on mixed-language texts are Redact texts blocked because the models were uncertain: safe for privacy, but more cautious than needed. Two other mixed-language texts were correctly redacted but had extra text replaced.
-- These are small test sets. On the hand-written set, one text changes the share of decisions right by about 0.8 percentage points, the share of safe texts flagged by 2.5 points, and the share of Block texts sent on by about 3.3 points.
+- These are small test sets. On the hand-written set, one text changes the share of decisions right by about 0.8 percentage points, the share of safe texts flagged by 2.5 points, and the share of Block texts that would have been sent on by about 3.3 points.
 
 ### Against the baselines (`baselines.json`)
 
