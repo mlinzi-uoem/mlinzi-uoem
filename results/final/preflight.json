@@ -1,0 +1,12 @@
+{
+  "checked": [
+    "free disk space for the model cache",
+    "the v1.0 tag and the hand-written set's privacy",
+    "the chosen models and all 20 runs at their commits",
+    "Presidio and its English model",
+    "every run reproduces its recorded validation classification scores"
+  ],
+  "free_disk_gb": 114,
+  "code_commit": "af6cbecedd87c967a3f834b8869ee4c513251b2c",
+  "date": "2026-12-06"
+}

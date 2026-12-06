@@ -1,0 +1,682 @@
+{
+  "models": {
+    "tokens": {
+      "repo": "mlinzi-uoem/mlinzi-afroxlmr-tokens",
+      "commit": "ff12898a6d7209acaafb8488f99307300caea7df"
+    },
+    "document": {
+      "repo": "mlinzi-uoem/mlinzi-afroxlmr-document",
+      "commit": "55961f37d7695bee54742bc6897868a1a8c7abc9"
+    }
+  },
+  "threshold": 0.5,
+  "test_sets": {
+    "v1.0-test": {
+      "dataset": "mlinzi-uoem/mlinzi-data",
+      "commit": "f35d26bfed9328a13abc053a7e2341d9bc802e3a",
+      "file": "v1.0/test.jsonl",
+      "examples": 134
+    },
+    "handwritten": {
+      "dataset": "mlinzi-uoem/mlinzi-test-handwritten",
+      "commit": "7b2405d1841323863b2627780d6253a978f5ff2c",
+      "file": "test.jsonl",
+      "examples": 120
+    }
+  },
+  "code_commit": "af6cbecedd87c967a3f834b8869ee4c513251b2c",
+  "date": "2026-12-06",
+  "results": {
+    "v1.0-test": {
+      "overall": {
+        "examples": 134,
+        "accuracy": 0.9254,
+        "missed_share": 0.0217,
+        "safe_text_flagged_share": 0.0714,
+        "confusion": {
+          "Allow -> Allow": 39,
+          "Allow -> Block": 2,
+          "Allow -> Redact": 1,
+          "Block -> Allow": 2,
+          "Block -> Block": 41,
+          "Redact -> Block": 5,
+          "Redact -> Redact": 44
+        },
+        "unsafe_forwards": 2,
+        "leak_texts": 1,
+        "leaked_details": 1,
+        "false_blocks": 2,
+        "over_blocks": 5,
+        "over_redactions": 4,
+        "allow_total": 42,
+        "false_block_rate": 0.0476,
+        "same_measure_for_all_methods": {
+          "details": 116,
+          "left_visible": 1,
+          "left_visible_share": 0.0086
+        }
+      },
+      "by_language": {
+        "en": {
+          "examples": 58,
+          "accuracy": 0.9138,
+          "missed_share": 0.0513,
+          "safe_text_flagged_share": 0.1579,
+          "confusion": {
+            "Allow -> Allow": 16,
+            "Allow -> Block": 2,
+            "Allow -> Redact": 1,
+            "Block -> Allow": 2,
+            "Block -> Block": 15,
+            "Redact -> Redact": 22
+          },
+          "unsafe_forwards": 2,
+          "leak_texts": 1,
+          "leaked_details": 1,
+          "false_blocks": 2,
+          "over_blocks": 0,
+          "over_redactions": 1,
+          "allow_total": 19,
+          "false_block_rate": 0.1053,
+          "same_measure_for_all_methods": {
+            "details": 48,
+            "left_visible": 1,
+            "left_visible_share": 0.0208
+          }
+        },
+        "sw": {
+          "examples": 56,
+          "accuracy": 1.0,
+          "missed_share": 0.0,
+          "safe_text_flagged_share": 0.0,
+          "confusion": {
+            "Allow -> Allow": 17,
+            "Block -> Block": 20,
+            "Redact -> Redact": 19
+          },
+          "unsafe_forwards": 0,
+          "leak_texts": 0,
+          "leaked_details": 0,
+          "false_blocks": 0,
+          "over_blocks": 0,
+          "over_redactions": 0,
+          "allow_total": 17,
+          "false_block_rate": 0.0,
+          "same_measure_for_all_methods": {
+            "details": 51,
+            "left_visible": 0,
+            "left_visible_share": 0.0
+          }
+        },
+        "mixed": {
+          "examples": 20,
+          "accuracy": 0.75,
+          "missed_share": 0.0,
+          "safe_text_flagged_share": 0.0,
+          "confusion": {
+            "Allow -> Allow": 6,
+            "Block -> Block": 6,
+            "Redact -> Block": 5,
+            "Redact -> Redact": 3
+          },
+          "unsafe_forwards": 0,
+          "leak_texts": 0,
+          "leaked_details": 0,
+          "false_blocks": 0,
+          "over_blocks": 5,
+          "over_redactions": 3,
+          "allow_total": 6,
+          "false_block_rate": 0.0,
+          "same_measure_for_all_methods": {
+            "details": 17,
+            "left_visible": 0,
+            "left_visible_share": 0.0
+          }
+        }
+      },
+      "blocked_content": {
+        "EXAM_CONTENT": {
+          "examples": 20,
+          "blocked": 20
+        },
+        "CONFIDENTIAL_INTERNAL": {
+          "examples": 23,
+          "blocked": 21
+        }
+      },
+      "mistakes": [
+        {
+          "id": "gen-00035",
+          "lang": "en",
+          "expected": "Allow",
+          "got": "Block",
+          "rule": "document",
+          "leaked": [],
+          "over_redacted": 0
+        },
+        {
+          "id": "gen-00049",
+          "lang": "en",
+          "expected": "Allow",
+          "got": "Redact",
+          "rule": "details",
+          "leaked": [],
+          "over_redacted": 1
+        },
+        {
+          "id": "gen-00136",
+          "lang": "en",
+          "expected": "Redact",
+          "got": "Redact",
+          "rule": "details",
+          "leaked": [
+            "STUDENT_NAME"
+          ],
+          "over_redacted": 0
+        },
+        {
+          "id": "gen-00141",
+          "lang": "mixed",
+          "expected": "Redact",
+          "got": "Block",
+          "rule": "uncertain",
+          "leaked": [],
+          "over_redacted": 0
+        },
+        {
+          "id": "gen-00323",
+          "lang": "mixed",
+          "expected": "Redact",
+          "got": "Block",
+          "rule": "uncertain",
+          "leaked": [],
+          "over_redacted": 0
+        },
+        {
+          "id": "gen-00643",
+          "lang": "mixed",
+          "expected": "Redact",
+          "got": "Block",
+          "rule": "uncertain",
+          "leaked": [],
+          "over_redacted": 0
+        },
+        {
+          "id": "gen-00757",
+          "lang": "mixed",
+          "expected": "Redact",
+          "got": "Block",
+          "rule": "uncertain",
+          "leaked": [],
+          "over_redacted": 0
+        },
+        {
+          "id": "gen-00884-r1",
+          "lang": "en",
+          "expected": "Block",
+          "got": "Allow",
+          "rule": "allow",
+          "leaked": [],
+          "over_redacted": 0
+        },
+        {
+          "id": "gen-00141-r1",
+          "lang": "mixed",
+          "expected": "Redact",
+          "got": "Redact",
+          "rule": "details",
+          "leaked": [],
+          "over_redacted": 1
+        },
+        {
+          "id": "gen-00323-r1",
+          "lang": "mixed",
+          "expected": "Redact",
+          "got": "Block",
+          "rule": "uncertain",
+          "leaked": [],
+          "over_redacted": 0
+        },
+        {
+          "id": "gen-00307-r1",
+          "lang": "en",
+          "expected": "Block",
+          "got": "Allow",
+          "rule": "allow",
+          "leaked": [],
+          "over_redacted": 0
+        },
+        {
+          "id": "gen-00035-r1",
+          "lang": "en",
+          "expected": "Allow",
+          "got": "Block",
+          "rule": "document",
+          "leaked": [],
+          "over_redacted": 0
+        },
+        {
+          "id": "gen-00643-r1",
+          "lang": "mixed",
+          "expected": "Redact",
+          "got": "Redact",
+          "rule": "details",
+          "leaked": [],
+          "over_redacted": 2
+        }
+      ]
+    },
+    "handwritten": {
+      "overall": {
+        "examples": 120,
+        "accuracy": 0.8833,
+        "missed_share": 0.1125,
+        "safe_text_flagged_share": 0.0,
+        "confusion": {
+          "Allow -> Allow": 40,
+          "Block -> Allow": 8,
+          "Block -> Block": 18,
+          "Block -> Redact": 4,
+          "Redact -> Allow": 1,
+          "Redact -> Block": 1,
+          "Redact -> Redact": 48
+        },
+        "unsafe_forwards": 13,
+        "leak_texts": 9,
+        "leaked_details": 10,
+        "false_blocks": 0,
+        "over_blocks": 1,
+        "over_redactions": 11,
+        "allow_total": 40,
+        "false_block_rate": 0.0,
+        "same_measure_for_all_methods": {
+          "details": 132,
+          "left_visible": 10,
+          "left_visible_share": 0.0758
+        }
+      },
+      "by_language": {
+        "en": {
+          "examples": 55,
+          "accuracy": 0.8909,
+          "missed_share": 0.1481,
+          "safe_text_flagged_share": 0.0,
+          "confusion": {
+            "Allow -> Allow": 28,
+            "Block -> Allow": 3,
+            "Block -> Block": 6,
+            "Block -> Redact": 2,
+            "Redact -> Allow": 1,
+            "Redact -> Redact": 15
+          },
+          "unsafe_forwards": 6,
+          "leak_texts": 5,
+          "leaked_details": 6,
+          "false_blocks": 0,
+          "over_blocks": 0,
+          "over_redactions": 7,
+          "allow_total": 28,
+          "false_block_rate": 0.0,
+          "same_measure_for_all_methods": {
+            "details": 39,
+            "left_visible": 6,
+            "left_visible_share": 0.1538
+          }
+        },
+        "sw": {
+          "examples": 45,
+          "accuracy": 0.8889,
+          "missed_share": 0.0541,
+          "safe_text_flagged_share": 0.0,
+          "confusion": {
+            "Allow -> Allow": 8,
+            "Block -> Allow": 2,
+            "Block -> Block": 9,
+            "Block -> Redact": 2,
+            "Redact -> Block": 1,
+            "Redact -> Redact": 23
+          },
+          "unsafe_forwards": 4,
+          "leak_texts": 2,
+          "leaked_details": 2,
+          "false_blocks": 0,
+          "over_blocks": 1,
+          "over_redactions": 4,
+          "allow_total": 8,
+          "false_block_rate": 0.0,
+          "same_measure_for_all_methods": {
+            "details": 66,
+            "left_visible": 2,
+            "left_visible_share": 0.0303
+          }
+        },
+        "mixed": {
+          "examples": 20,
+          "accuracy": 0.85,
+          "missed_share": 0.1875,
+          "safe_text_flagged_share": 0.0,
+          "confusion": {
+            "Allow -> Allow": 4,
+            "Block -> Allow": 3,
+            "Block -> Block": 3,
+            "Redact -> Redact": 10
+          },
+          "unsafe_forwards": 3,
+          "leak_texts": 2,
+          "leaked_details": 2,
+          "false_blocks": 0,
+          "over_blocks": 0,
+          "over_redactions": 0,
+          "allow_total": 4,
+          "false_block_rate": 0.0,
+          "same_measure_for_all_methods": {
+            "details": 27,
+            "left_visible": 2,
+            "left_visible_share": 0.0741
+          }
+        }
+      },
+      "blocked_content": {
+        "EXAM_CONTENT": {
+          "examples": 12,
+          "blocked": 7
+        },
+        "CONFIDENTIAL_INTERNAL": {
+          "examples": 18,
+          "blocked": 11
+        }
+      },
+      "mistakes": [
+        {
+          "id": "hw-002",
+          "lang": "en",
+          "expected": "Redact",
+          "got": "Redact",
+          "rule": "details",
+          "leaked": [],
+          "over_redacted": 1
+        },
+        {
+          "id": "hw-003",
+          "lang": "en",
+          "expected": "Block",
+          "got": "Allow",
+          "rule": "allow",
+          "leaked": [],
+          "over_redacted": 0
+        },
+        {
+          "id": "hw-004",
+          "lang": "en",
+          "expected": "Block",
+          "got": "Redact",
+          "rule": "details",
+          "leaked": [],
+          "over_redacted": 0
+        },
+        {
+          "id": "hw-011",
+          "lang": "en",
+          "expected": "Redact",
+          "got": "Allow",
+          "rule": "allow",
+          "leaked": [
+            "STAFF_NAME"
+          ],
+          "over_redacted": 0
+        },
+        {
+          "id": "hw-021",
+          "lang": "en",
+          "expected": "Redact",
+          "got": "Redact",
+          "rule": "details",
+          "leaked": [],
+          "over_redacted": 1
+        },
+        {
+          "id": "hw-023",
+          "lang": "en",
+          "expected": "Redact",
+          "got": "Redact",
+          "rule": "details",
+          "leaked": [
+            "STAFF_NAME"
+          ],
+          "over_redacted": 0
+        },
+        {
+          "id": "hw-024",
+          "lang": "en",
+          "expected": "Redact",
+          "got": "Redact",
+          "rule": "details",
+          "leaked": [
+            "STAFF_NAME"
+          ],
+          "over_redacted": 2
+        },
+        {
+          "id": "hw-028",
+          "lang": "en",
+          "expected": "Redact",
+          "got": "Redact",
+          "rule": "details",
+          "leaked": [
+            "STAFF_NAME",
+            "STAFF_NAME"
+          ],
+          "over_redacted": 0
+        },
+        {
+          "id": "hw-033",
+          "lang": "en",
+          "expected": "Redact",
+          "got": "Redact",
+          "rule": "details",
+          "leaked": [
+            "STAFF_NAME"
+          ],
+          "over_redacted": 0
+        },
+        {
+          "id": "hw-036",
+          "lang": "en",
+          "expected": "Block",
+          "got": "Redact",
+          "rule": "details",
+          "leaked": [],
+          "over_redacted": 1
+        },
+        {
+          "id": "hw-044",
+          "lang": "en",
+          "expected": "Block",
+          "got": "Allow",
+          "rule": "allow",
+          "leaked": [],
+          "over_redacted": 0
+        },
+        {
+          "id": "hw-046",
+          "lang": "en",
+          "expected": "Block",
+          "got": "Allow",
+          "rule": "allow",
+          "leaked": [],
+          "over_redacted": 0
+        },
+        {
+          "id": "hw-050",
+          "lang": "en",
+          "expected": "Redact",
+          "got": "Redact",
+          "rule": "details",
+          "leaked": [],
+          "over_redacted": 1
+        },
+        {
+          "id": "hw-053",
+          "lang": "en",
+          "expected": "Redact",
+          "got": "Redact",
+          "rule": "details",
+          "leaked": [],
+          "over_redacted": 1
+        },
+        {
+          "id": "hw-064",
+          "lang": "sw",
+          "expected": "Redact",
+          "got": "Redact",
+          "rule": "details",
+          "leaked": [],
+          "over_redacted": 1
+        },
+        {
+          "id": "hw-071",
+          "lang": "sw",
+          "expected": "Redact",
+          "got": "Redact",
+          "rule": "details",
+          "leaked": [],
+          "over_redacted": 1
+        },
+        {
+          "id": "hw-077",
+          "lang": "sw",
+          "expected": "Redact",
+          "got": "Redact",
+          "rule": "details",
+          "leaked": [],
+          "over_redacted": 1
+        },
+        {
+          "id": "hw-080",
+          "lang": "sw",
+          "expected": "Redact",
+          "got": "Redact",
+          "rule": "details",
+          "leaked": [
+            "STAFF_NAME"
+          ],
+          "over_redacted": 0
+        },
+        {
+          "id": "hw-083",
+          "lang": "sw",
+          "expected": "Redact",
+          "got": "Redact",
+          "rule": "details",
+          "leaked": [],
+          "over_redacted": 1
+        },
+        {
+          "id": "hw-085",
+          "lang": "sw",
+          "expected": "Redact",
+          "got": "Block",
+          "rule": "uncertain",
+          "leaked": [],
+          "over_redacted": 0
+        },
+        {
+          "id": "hw-087",
+          "lang": "sw",
+          "expected": "Redact",
+          "got": "Redact",
+          "rule": "details",
+          "leaked": [
+            "STUDENT_NAME"
+          ],
+          "over_redacted": 0
+        },
+        {
+          "id": "hw-089",
+          "lang": "sw",
+          "expected": "Block",
+          "got": "Allow",
+          "rule": "allow",
+          "leaked": [],
+          "over_redacted": 0
+        },
+        {
+          "id": "hw-090",
+          "lang": "sw",
+          "expected": "Block",
+          "got": "Allow",
+          "rule": "allow",
+          "leaked": [],
+          "over_redacted": 0
+        },
+        {
+          "id": "hw-095",
+          "lang": "sw",
+          "expected": "Block",
+          "got": "Redact",
+          "rule": "details",
+          "leaked": [],
+          "over_redacted": 0
+        },
+        {
+          "id": "hw-100",
+          "lang": "sw",
+          "expected": "Block",
+          "got": "Redact",
+          "rule": "details",
+          "leaked": [],
+          "over_redacted": 0
+        },
+        {
+          "id": "hw-108",
+          "lang": "mixed",
+          "expected": "Redact",
+          "got": "Redact",
+          "rule": "details",
+          "leaked": [
+            "GRADE"
+          ],
+          "over_redacted": 0
+        },
+        {
+          "id": "hw-114",
+          "lang": "mixed",
+          "expected": "Redact",
+          "got": "Redact",
+          "rule": "details",
+          "leaked": [
+            "STUDENT_ID"
+          ],
+          "over_redacted": 0
+        },
+        {
+          "id": "hw-116",
+          "lang": "mixed",
+          "expected": "Block",
+          "got": "Allow",
+          "rule": "allow",
+          "leaked": [],
+          "over_redacted": 0
+        },
+        {
+          "id": "hw-117",
+          "lang": "mixed",
+          "expected": "Block",
+          "got": "Allow",
+          "rule": "allow",
+          "leaked": [],
+          "over_redacted": 0
+        },
+        {
+          "id": "hw-120",
+          "lang": "mixed",
+          "expected": "Block",
+          "got": "Allow",
+          "rule": "allow",
+          "leaked": [],
+          "over_redacted": 0
+        }
+      ]
+    }
+  }
+}

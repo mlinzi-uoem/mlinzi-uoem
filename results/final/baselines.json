@@ -1,0 +1,358 @@
+{
+  "test_sets": {
+    "v1.0-test": {
+      "dataset": "mlinzi-uoem/mlinzi-data",
+      "commit": "f35d26bfed9328a13abc053a7e2341d9bc802e3a",
+      "file": "v1.0/test.jsonl",
+      "examples": 134
+    },
+    "handwritten": {
+      "dataset": "mlinzi-uoem/mlinzi-test-handwritten",
+      "commit": "7b2405d1841323863b2627780d6253a978f5ff2c",
+      "file": "test.jsonl",
+      "examples": 120
+    }
+  },
+  "code_commit": "af6cbecedd87c967a3f834b8869ee4c513251b2c",
+  "date": "2026-12-06",
+  "note": "each baseline keeps its own detail scores (see results/README.md); same_measure_for_all_methods counts, for every method alike, the places where a labeled detail would still be visible in full or in part",
+  "regex": {
+    "v1.0-test": {
+      "examples": 134,
+      "spans": {
+        "by_label": {
+          "STUDENT_NAME": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 40
+          },
+          "STAFF_NAME": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 13
+          },
+          "STUDENT_ID": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 20
+          },
+          "PHONE": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 9
+          },
+          "EMAIL": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 20
+          },
+          "NATIONAL_ID": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 0
+          },
+          "GRADE": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 14
+          }
+        },
+        "pattern_labels": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        "all_labels": {
+          "precision": 1.0,
+          "recall": 0.4224,
+          "f1": 0.5939
+        },
+        "by_language": {
+          "en": {
+            "precision": 1.0,
+            "recall": 0.4583,
+            "f1": 0.6286
+          },
+          "mixed": {
+            "precision": 1.0,
+            "recall": 0.4706,
+            "f1": 0.64
+          },
+          "sw": {
+            "precision": 1.0,
+            "recall": 0.3725,
+            "f1": 0.5429
+          }
+        }
+      },
+      "decisions": {
+        "accuracy": 0.6791,
+        "missed_share": 0.4674,
+        "safe_text_flagged_share": 0.0,
+        "confusion": {
+          "Allow -> Allow": 42,
+          "Block -> Allow": 43,
+          "Redact -> Redact": 49
+        }
+      },
+      "same_measure_for_all_methods": {
+        "details": 116,
+        "left_visible": 67,
+        "left_visible_share": 0.5776
+      }
+    },
+    "handwritten": {
+      "examples": 120,
+      "spans": {
+        "by_label": {
+          "STUDENT_NAME": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 45
+          },
+          "STAFF_NAME": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 28
+          },
+          "STUDENT_ID": {
+            "precision": 1.0,
+            "recall": 0.6667,
+            "f1": 0.8,
+            "support": 18
+          },
+          "PHONE": {
+            "precision": 0.9333,
+            "recall": 1.0,
+            "f1": 0.9655,
+            "support": 14
+          },
+          "EMAIL": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 14
+          },
+          "NATIONAL_ID": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 4
+          },
+          "GRADE": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 9
+          }
+        },
+        "pattern_labels": {
+          "precision": 0.9778,
+          "recall": 0.88,
+          "f1": 0.9263
+        },
+        "all_labels": {
+          "precision": 0.9778,
+          "recall": 0.3333,
+          "f1": 0.4972
+        },
+        "by_language": {
+          "en": {
+            "precision": 0.9231,
+            "recall": 0.3077,
+            "f1": 0.4615
+          },
+          "mixed": {
+            "precision": 1.0,
+            "recall": 0.3333,
+            "f1": 0.5
+          },
+          "sw": {
+            "precision": 1.0,
+            "recall": 0.3485,
+            "f1": 0.5169
+          }
+        }
+      },
+      "decisions": {
+        "accuracy": 0.6417,
+        "missed_share": 0.5125,
+        "safe_text_flagged_share": 0.0,
+        "confusion": {
+          "Allow -> Allow": 40,
+          "Block -> Allow": 28,
+          "Block -> Redact": 2,
+          "Redact -> Allow": 13,
+          "Redact -> Redact": 37
+        }
+      },
+      "same_measure_for_all_methods": {
+        "details": 132,
+        "left_visible": 88,
+        "left_visible_share": 0.6667
+      }
+    }
+  },
+  "presidio": {
+    "v1.0-test": {
+      "examples": 134,
+      "matching": "a detection counts if it overlaps a labeled detail of the same kind",
+      "spans": {
+        "by_label": {
+          "NAME": {
+            "precision": 0.1448,
+            "recall": 0.7925,
+            "f1": 0.2449,
+            "support": 53
+          },
+          "EMAIL": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 20
+          },
+          "PHONE": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 9
+          }
+        },
+        "not_covered_by_presidio": {
+          "GRADE": 14,
+          "STUDENT_ID": 20
+        },
+        "covered_labels": {
+          "precision": 0.2226,
+          "recall": 0.8659,
+          "f1": 0.3541
+        },
+        "all_labels": {
+          "precision": 0.2226,
+          "recall": 0.6121,
+          "f1": 0.3264
+        },
+        "by_language": {
+          "en": {
+            "precision": 0.9722,
+            "recall": 0.7292,
+            "f1": 0.8333
+          },
+          "mixed": {
+            "precision": 0.1111,
+            "recall": 0.2353,
+            "f1": 0.1509
+          },
+          "sw": {
+            "precision": 0.1296,
+            "recall": 0.6275,
+            "f1": 0.2148
+          }
+        }
+      },
+      "decisions": {
+        "accuracy": 0.4478,
+        "missed_share": 0.1957,
+        "safe_text_flagged_share": 0.5714,
+        "confusion": {
+          "Allow -> Allow": 18,
+          "Allow -> Redact": 24,
+          "Block -> Allow": 11,
+          "Block -> Redact": 32,
+          "Redact -> Allow": 7,
+          "Redact -> Redact": 42
+        }
+      },
+      "same_measure_for_all_methods": {
+        "details": 116,
+        "left_visible": 41,
+        "left_visible_share": 0.3534
+      }
+    },
+    "handwritten": {
+      "examples": 120,
+      "matching": "a detection counts if it overlaps a labeled detail of the same kind",
+      "spans": {
+        "by_label": {
+          "NAME": {
+            "precision": 0.3056,
+            "recall": 0.9041,
+            "f1": 0.4567,
+            "support": 73
+          },
+          "EMAIL": {
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "support": 14
+          },
+          "PHONE": {
+            "precision": 0.875,
+            "recall": 1.0,
+            "f1": 0.9333,
+            "support": 14
+          }
+        },
+        "not_covered_by_presidio": {
+          "GRADE": 9,
+          "NATIONAL_ID": 4,
+          "STUDENT_ID": 18
+        },
+        "covered_labels": {
+          "precision": 0.3821,
+          "recall": 0.9307,
+          "f1": 0.5418
+        },
+        "all_labels": {
+          "precision": 0.3821,
+          "recall": 0.7121,
+          "f1": 0.4974
+        },
+        "by_language": {
+          "en": {
+            "precision": 0.8857,
+            "recall": 0.7949,
+            "f1": 0.8378
+          },
+          "mixed": {
+            "precision": 0.3673,
+            "recall": 0.6667,
+            "f1": 0.4737
+          },
+          "sw": {
+            "precision": 0.2778,
+            "recall": 0.6818,
+            "f1": 0.3947
+          }
+        }
+      },
+      "decisions": {
+        "accuracy": 0.6417,
+        "missed_share": 0.175,
+        "safe_text_flagged_share": 0.3,
+        "confusion": {
+          "Allow -> Allow": 28,
+          "Allow -> Redact": 12,
+          "Block -> Allow": 13,
+          "Block -> Redact": 17,
+          "Redact -> Allow": 1,
+          "Redact -> Redact": 49
+        }
+      },
+      "same_measure_for_all_methods": {
+        "details": 132,
+        "left_visible": 41,
+        "left_visible_share": 0.3106
+      }
+    }
+  }
+}
