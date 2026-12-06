@@ -1,13 +1,13 @@
 # Results
 
-Each file records one evaluation run with the dataset version, the code commit and the date, so results can be reproduced.
+Each file records one evaluation run with the dataset version, the code commit and the date, so results can be reproduced. The code commits in the files were recorded before the repository's history was rewritten for publication; [commit-map.md](commit-map.md) gives the matching commit in this repository for each. The code commits named on this page are already the matching ones; dataset commits refer to the Hugging Face Hub and are unchanged.
 
 ## Final evaluation on both test sets (`final/`)
 
-`notebooks/04-final-evaluation.ipynb` at commit `af6cbec` ran the final evaluation once, by the rules fixed in `docs/model-choice.md` before either test set was opened, on a Tesla T4:
+`notebooks/04-final-evaluation.ipynb` at commit `3dc9482` ran the final evaluation once, by the rules fixed in `docs/model-choice.md` before either test set was opened, on a Tesla T4:
 
 - **v1.0 test set**: the 134 examples of dataset `v1.0` (commit `f35d26b`) kept aside from training and threshold tuning. Generated like the training data, with templates not used in training; some are reworded versions of other test examples.
-- **Hand-written test set**: 120 human-written synthetic messages, written by a person without AI tools, with made-up names and details rather than real records ([collection protocol](https://github.com/mlinzi-uoem/mlinzi-uoem/issues/12)), in `mlinzi-uoem/mlinzi-test-handwritten` (commit `7b2405d`, private): 55 English, 45 Kiswahili and 20 mixed; 40 Allow, 50 Redact and 30 Block (12 exam, 18 confidential); 132 labeled detail occurrences (a detail that appears twice counts twice).
+- **Hand-written test set**: 120 human-written synthetic messages, written by hand without templates or AI tools, with made-up names and details rather than real records, and kept unseen until the final evaluation, in `mlinzi-uoem/mlinzi-test-handwritten` (commit `7b2405d`, private): 55 English, 45 Kiswahili and 20 mixed; 40 Allow, 50 Redact and 30 Block (12 exam, 18 confidential); 132 labeled detail occurrences (a detail that appears twice counts twice).
 
 Before either test set was opened, `preflight.json` records that every check passed, including that all 20 recorded runs reproduced their recorded validation classification scores exactly in this setup. Mistakes are listed in `tool.json` by example ID only, since the hand-written set is private. Nothing here was used to change the models, the seed or the threshold.
 
@@ -98,11 +98,11 @@ All five runs of each base model on each task, scored on their raw predictions w
 
 ## Decision threshold on v1.0 validation (`threshold-v1.0.json`)
 
-`notebooks/03-tune-threshold.ipynb` at commit `30139ab` ran the chosen models (`docs/model-choice.md`) through the decision rules on the 126 v1.0 validation texts and scored each risk threshold. Every threshold gave the same result: 125 of 126 decisions right, no labeled detail left visible, no text that should be allowed blocked, and one exam text sent on. The team chose 0.5; the reasons and the missed text are in "Chosen threshold" in `docs/decision-rules.md`.
+`notebooks/03-tune-threshold.ipynb` at commit `a21f059` ran the chosen models (`docs/model-choice.md`) through the decision rules on the 126 v1.0 validation texts and scored each risk threshold. Every threshold gave the same result: 125 of 126 decisions right, no labeled detail left visible, no text that should be allowed blocked, and one exam text sent on. The team chose 0.5; the reasons and the missed text are in "Chosen threshold" in `docs/decision-rules.md`.
 
 ## v1.0, five seeds per model
 
-AfroXLMR-base and XLM-R-base trained on both tasks with `notebooks/02-train-v1.ipynb` at commit `af3bd5f`, on dataset `v1.0` (commit `f35d26b`): 940 training examples, scored on the 126 validation examples, five times per model with seeds 42 to 46, on a Tesla T4. The results are in `v1.0/`, one file per run, each recording the branch and commit its model was saved to. Seed 42 is on each repository's main branch and the other seeds on `seed-43` to `seed-46`. The test set was not used.
+AfroXLMR-base and XLM-R-base trained on both tasks with `notebooks/02-train-v1.ipynb` at commit `a8a13a6`, on dataset `v1.0` (commit `f35d26b`): 940 training examples, scored on the 126 validation examples, five times per model with seeds 42 to 46, on a Tesla T4. The results are in `v1.0/`, one file per run, each recording the branch and commit its model was saved to. Seed 42 is on each repository's main branch and the other seeds on `seed-43` to `seed-46`. The test set was not used.
 
 | Model | Task and score | Mean | SD | Range | Seeds 42, 43, 44, 45, 46 |
 |---|---|---|---|---|---|
@@ -120,7 +120,7 @@ The models chosen from these results are recorded in `docs/model-choice.md`.
 
 ## Release candidate v1.0-rc1
 
-AfroXLMR-base and XLM-R-base trained on both tasks with `notebooks/02-train-v1.ipynb` at commit `9b32ad0`, on dataset commit `cb5e269` (tag `v1.0-rc1`): 940 training examples, scored on the 126 validation examples. One run each, seed 42, on a Tesla T4. The test set was not used.
+AfroXLMR-base and XLM-R-base trained on both tasks with `notebooks/02-train-v1.ipynb` at commit `f79e88b`, on dataset commit `cb5e269` (tag `v1.0-rc1`): 940 training examples, scored on the 126 validation examples. One run each, seed 42, on a Tesla T4. The test set was not used.
 
 | Run | Results file | Main score |
 |---|---|---|
