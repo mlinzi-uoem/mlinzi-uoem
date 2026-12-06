@@ -35,7 +35,12 @@ def report():
 
 def test_overall_scores(report):
     overall = report["overall"]
-    assert overall["examples"] == 5 and overall["details"] == 2
+    assert overall["examples"] == 5
+    assert overall["same_measure_for_all_methods"] == {
+        "details": 2,
+        "left_visible": 1,
+        "left_visible_share": 0.5,
+    }
     assert overall["confusion"] == {
         "Allow -> Allow": 1,
         "Block -> Allow": 1,
@@ -65,9 +70,9 @@ def test_blocked_content_by_kind(report):
 def test_mistakes_are_listed_by_id_with_what_leaked(report):
     assert report["mistakes"] == [
         {"id": "r2", "lang": "mixed", "expected": "Redact", "got": "Allow",
-         "rule": "allow", "leaked": ["STUDENT_NAME"]},
+         "rule": "allow", "leaked": ["STUDENT_NAME"], "over_redacted": 0},
         {"id": "b2", "lang": "en", "expected": "Block", "got": "Allow",
-         "rule": "allow", "leaked": []},
+         "rule": "allow", "leaked": [], "over_redacted": 0},
     ]  # fmt: skip
 
 
@@ -94,17 +99,51 @@ def test_spread():
     assert evaluate.spread([0.9])["sd"] == 0.0
 
 
-def test_baselines_run_on_both_test_sets(monkeypatch):
+@pytest.fixture
+def fake_presidio(monkeypatch):
+    """Presidio stand-in that finds only the first name in "Joy Chebet"."""
+    from mlinzi import presidio_baseline
+
+    def detect(analyzer, text):
+        start = text.find("Joy")
+        return [(start, start + 3, "NAME")] if start >= 0 else []
+
+    monkeypatch.setattr(presidio_baseline, "build_analyzer", lambda: "analyzer")
+    monkeypatch.setattr(presidio_baseline, "detect", detect)
+    monkeypatch.setattr(presidio_baseline, "evaluate", lambda rows, analyzer: {"own": "scores"})
+
+
+def test_baselines_run_on_both_test_sets(monkeypatch, fake_presidio):
     sets = {"v1.0-test": ROWS[:2], "handwritten": ROWS[2:]}
     monkeypatch.setattr(evaluate, "load_test_sets", lambda token: sets)
     result = evaluate.run_baselines(None)
-    assert set(result["regex"]) == {"v1.0-test", "handwritten"}
+    assert set(result["regex"]) == set(result["presidio"]) == {"v1.0-test", "handwritten"}
     assert result["regex"]["v1.0-test"]["decisions"]["confusion"] == {
         "Allow -> Allow": 1,
         "Redact -> Redact": 1,
     }
+    assert result["presidio"]["handwritten"]["own"] == "scores"
+    # The shared measure: the regex hides the email; Presidio's "Joy" leaves
+    # part of "Joy Chebet" visible, so that detail still counts as visible.
+    assert result["regex"]["v1.0-test"]["same_measure_for_all_methods"]["left_visible"] == 0
+    shared = result["presidio"]["handwritten"]["same_measure_for_all_methods"]
+    assert shared == {"details": 1, "left_visible": 1, "left_visible_share": 1.0}
     assert result["test_sets"]["handwritten"]["examples"] == 3
-    assert "Joy Chebet" not in json.dumps(result["regex"])
+    assert "Joy Chebet" not in json.dumps(result)
+
+
+def test_baselines_stop_before_opening_the_test_sets_without_presidio(monkeypatch):
+    from mlinzi import presidio_baseline
+
+    def missing():
+        raise ImportError("No module named 'presidio_analyzer'")
+
+    opened = []
+    monkeypatch.setattr(presidio_baseline, "build_analyzer", missing)
+    monkeypatch.setattr(evaluate, "load_test_sets", lambda token: opened.append(True))
+    with pytest.raises(SystemExit, match="Presidio is not ready"):
+        evaluate.run_baselines(None)
+    assert opened == []
 
 
 def test_test_sets_are_pinned_to_full_commits():
@@ -155,14 +194,27 @@ def test_runs_score_every_recorded_run(tmp_path, monkeypatch):
                 record = {
                     "task": task, "base_model": base, "pushed_to": f"{base}-{task}",
                     "model_commit": "c" * 40, "settings": {"seed": seed},
+                    "metrics": {"eval_accuracy": 2.0},
                 }  # fmt: skip
                 name = f"{base[-6:]}-{task}-{seed}.json"
                 (runs / name).write_text(json.dumps(record), encoding="utf-8")
     monkeypatch.setattr(evaluate, "RUNS", runs)
     sets = {"v1.0-test": ROWS[:3], "handwritten": ROWS[3:]}
-    monkeypatch.setattr(evaluate, "load_test_sets", lambda token: sets)
+    opened = []
+    monkeypatch.setattr(evaluate, "load_test_sets", lambda token: opened.append(1) or sets)
+    monkeypatch.setattr(evaluate, "check_models", lambda models, token: None)
+    monkeypatch.setattr(evaluate, "_rows", lambda *a, **k: ROWS)
+    monkeypatch.setattr(evaluate, "EXPECTED_RUNS", 8)
 
+    # A run that does not reproduce its recorded validation score stops the
+    # evaluation before any test set is opened.
+    with pytest.raises(SystemExit, match="validation set gives accuracy"):
+        evaluate.run_runs(None)
+    assert opened == []
+
+    monkeypatch.setattr(evaluate, "CHECKED", {"tokens": (), "document": ()})
     result = evaluate.run_runs(None)
+    assert opened == [1]
     assert len(result["runs"]) == 8
     tokens = next(r for r in result["runs"] if r["task"] == "tokens")
     assert set(tokens["scores"]) == {"v1.0-test", "handwritten"}
@@ -180,8 +232,102 @@ def test_tool_runs_on_both_test_sets(monkeypatch):
     sets = {"v1.0-test": ROWS[:3], "handwritten": ROWS[3:]}
     monkeypatch.setattr(evaluate, "load_test_sets", lambda token: sets)
     monkeypatch.setattr(evaluate, "Detector", lambda token: outputs)
+    monkeypatch.setattr(evaluate, "check_models", lambda models, token: None)
     result = evaluate.run_tool(None)
     assert result["threshold"] == 0.5
     assert set(result["results"]) == {"v1.0-test", "handwritten"}
     assert result["results"]["handwritten"]["overall"]["examples"] == 2
     assert result["models"]["tokens"]["commit"] == evaluate.CHOSEN_MODELS["tokens"][1]
+
+
+def test_the_recorded_runs_are_all_there():
+    assert len(list(evaluate.RUNS.glob("*.json"))) == evaluate.EXPECTED_RUNS
+
+
+def test_over_redactions_are_listed_even_when_the_decision_is_right():
+    row = {
+        "id": "r9",
+        "lang": "en",
+        "text": "Ask Joy Chebet or mail joy@example.ac.ke",
+        "spans": [["Joy Chebet", "STUDENT_NAME"]],
+        "doc_label": "NONE",
+        "decision": "Redact",
+    }
+    labels = ["O", "B-STUDENT_NAME", "I-STUDENT_NAME", "O", "O", "O"]
+    report = evaluate.tool_report([row], {"r9": outputs(row["text"], labels=labels)}, 0.5)
+    assert report["overall"]["over_redactions"] == 1
+    assert report["mistakes"] == [
+        {"id": "r9", "lang": "en", "expected": "Redact", "got": "Redact",
+         "rule": "details", "leaked": [], "over_redacted": 1},
+    ]  # fmt: skip
+
+
+def test_macro_f1_is_rounded_once():
+    assert evaluate.macro_f1([0, 1, 1, 2], [0, 1, 2, 0], 3) == 0.4444
+
+
+def test_a_blocked_text_leaves_nothing_visible():
+    row = ROWS[1]
+    assert evaluate.visible_details([row], {row["id"]: None})["left_visible"] == 0
+    assert evaluate.visible_details([row], {row["id"]: []})["left_visible"] == 1
+
+
+class FakeHub:
+    def __init__(self, tag=evaluate.DATASET_COMMIT, private=True):
+        self.tag, self.private = tag, private
+
+    def dataset_info(self, repo_id, revision=None, token=None):
+        from types import SimpleNamespace
+
+        return SimpleNamespace(sha=self.tag, private=self.private)
+
+
+def test_the_hand_written_set_must_still_be_private(monkeypatch):
+    huggingface_hub = pytest.importorskip("huggingface_hub")
+    monkeypatch.setattr(huggingface_hub, "HfApi", lambda: FakeHub(private=False))
+    monkeypatch.setattr(evaluate, "_rows", lambda *a, **k: pytest.fail("a test set was opened"))
+    with pytest.raises(SystemExit, match="is public"):
+        evaluate.load_test_sets("token")
+
+
+def test_the_v1_tag_must_not_have_moved(monkeypatch):
+    huggingface_hub = pytest.importorskip("huggingface_hub")
+    monkeypatch.setattr(huggingface_hub, "HfApi", lambda: FakeHub(tag="0" * 40))
+    with pytest.raises(SystemExit, match="now points to"):
+        evaluate.load_test_sets("token")
+
+
+def test_the_token_is_passed_to_every_download(monkeypatch):
+    huggingface_hub = pytest.importorskip("huggingface_hub")
+    tokens = []
+
+    def download(dataset, filename, repo_type, revision, token):
+        tokens.append(token)
+        raise FileNotFoundError
+
+    monkeypatch.setattr(huggingface_hub, "HfApi", lambda: FakeHub())
+    monkeypatch.setattr(huggingface_hub, "hf_hub_download", download)
+    with pytest.raises(FileNotFoundError):
+        evaluate.load_test_sets("secret-token")
+    assert tokens == ["secret-token"]
+
+
+def test_a_saved_result_is_not_replaced_without_overwrite(tmp_path, monkeypatch):
+    out = tmp_path / "tool.json"
+    out.write_text("{}", encoding="utf-8")
+    monkeypatch.setattr(evaluate, "run_tool", lambda args: pytest.fail("the evaluation ran"))
+    with pytest.raises(SystemExit, match="already exists"):
+        evaluate.main(["tool", "--out", str(out)])
+
+
+def test_a_failure_shows_only_its_type(tmp_path, monkeypatch, capsys):
+    def fail(args):
+        raise ValueError("could not read 'Mwambie Joy Chebet aje'")
+
+    monkeypatch.setattr(evaluate, "run_tool", fail)
+    with pytest.raises(SystemExit) as stop:
+        evaluate.main(["tool", "--out", str(tmp_path / "tool.json")])
+    assert str(stop.value.code) == "Stopped (ValueError)."
+    printed = capsys.readouterr()
+    assert "Joy" not in printed.out + printed.err
+    assert not (tmp_path / "tool.json").exists()
