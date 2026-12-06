@@ -19,7 +19,7 @@ The notebooks record how the v1.0 results were produced. They were written while
 - Every notebook reads both secrets. Any fine-grained GitHub token with read-only access to public repositories works as `GITHUB_TOKEN`, and any Hugging Face token can read the public models and dataset.
 - `01` pushes a setup-test model and `02` pushes the training runs, to private repositories in `mlinzi-uoem`, and both stop if a repository is public. To train your own, change those repository names to private repositories in your own account or organization, with a token that can write to them.
 - `03` and `04` save their results in the notebook session, without pushing to the Hub.
-- `04` is a record of the one final evaluation and cannot be rerun outside the team: it needs the private hand-written test set for every step, and it refuses to replace the results already in `results/final/`.
+- `04` is a record of the one final evaluation and cannot be rerun outside the team: its preflight checks access to the private hand-written test set, every scoring step reads both test sets, and it refuses to replace the results already in `results/final/`.
 
 ## Writing a notebook
 

@@ -25,7 +25,7 @@ Thank you for contributing. These rules protect privacy and keep changes easy to
    ruff format --check .
    pytest
    ```
-5. Open a pull request, fill in the template, link the issue (for example "Closes #12") and request a review.
+5. Open a pull request, fill in the template, link the issue (for example "Closes #12"), and say in a comment when it is ready. A maintainer requests the review.
 6. A maintainer reviews the pull request, especially for real data and secrets, and merges it once it is approved.
 
 ## Data contributions
