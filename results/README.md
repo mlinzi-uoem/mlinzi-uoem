@@ -25,6 +25,7 @@ The chosen models (AfroXLMR-base, seed 46) with threshold 0.5 and the rules in `
 | Exam texts blocked | 20 of 20 | 7 of 12 |
 | Confidential texts blocked | 21 of 23 | 11 of 18 |
 | Redact texts blocked instead | 5 of 49 | 1 of 50 |
+| Redact texts allowed with nothing replaced | 0 of 49 | 1 of 50 |
 | Replacements of text that was not a labeled detail | 4 | 11 |
 
 By language:
