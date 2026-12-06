@@ -63,7 +63,7 @@ The measure counts a labeled detail as visible if even one character of its labe
 
 **Exam and confidential texts sent on.** Of the 12 Block texts that would have been sent on, 10 remain apart from hw-003 and hw-044. Eight of them show two patterns:
 
-- Exam content written informally (hw-089, hw-090, hw-116, hw-117), all in Kiswahili or mixed text and all allowed: answers wanted for a test the next day, a marking scheme shared early, and a draft exam not yet released. The texts that were blocked correctly mostly name an exam paper or an answer key directly. The training templates include similar requests, such as answers for an unreleased exam to be sat the next day, so these misses are not explained by missing phrasing alone.
+- Exam content written informally (hw-089, hw-090, hw-116, hw-117), all in Kiswahili or mixed text and all allowed: answers wanted for a test the next day, a marking scheme shared early, and a draft exam not yet released. The texts that were blocked correctly mostly name an exam paper or an answer key directly. The training templates include similar requests, such as answers for an unreleased exam to be sat the next day.
 - Confidential decisions or records about named people (hw-004, hw-036, hw-095, hw-100), all of which received a Redact decision: personal details were replaced, but the text as a whole was not recognized as confidential, even where it says that the matter is still secret.
 
 The other two were also allowed: unapproved examination results (hw-120) and a request to analyze medical records (hw-046).
