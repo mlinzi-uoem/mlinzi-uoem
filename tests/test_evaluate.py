@@ -141,7 +141,7 @@ def test_baselines_stop_before_opening_the_test_sets_without_presidio(monkeypatc
     opened = []
     monkeypatch.setattr(presidio_baseline, "build_analyzer", missing)
     monkeypatch.setattr(evaluate, "load_test_sets", lambda token: opened.append(True))
-    with pytest.raises(SystemExit, match="Presidio is not ready"):
+    with pytest.raises(evaluate.Stop, match="Presidio is not ready"):
         evaluate.run_baselines(None)
     assert opened == []
 
@@ -153,6 +153,7 @@ def test_test_sets_are_pinned_to_full_commits():
 
 def test_runs_score_every_recorded_run(tmp_path, monkeypatch):
     """Runs the 20-run comparison end to end with tiny untrained models."""
+    pytest.importorskip("datasets")
     torch = pytest.importorskip("torch")
     transformers = pytest.importorskip("transformers")
     tokenizers = pytest.importorskip("tokenizers")
@@ -206,13 +207,16 @@ def test_runs_score_every_recorded_run(tmp_path, monkeypatch):
     monkeypatch.setattr(evaluate, "_rows", lambda *a, **k: ROWS)
     monkeypatch.setattr(evaluate, "EXPECTED_RUNS", 8)
 
-    # A run that does not reproduce its recorded validation score stops the
-    # evaluation before any test set is opened.
-    with pytest.raises(SystemExit, match="validation set gives accuracy"):
+    # A run that does not reproduce a score recorded on the validation set
+    # stops the evaluation before any test set is opened.
+    with pytest.raises(evaluate.Stop, match="validation set gives accuracy"):
         evaluate.run_runs(None)
     assert opened == []
 
-    monkeypatch.setattr(evaluate, "CHECKED", {"tokens": (), "document": ()})
+    for path in runs.glob("*.json"):
+        record = json.loads(path.read_text(encoding="utf-8"))
+        record["metrics"] = {}
+        path.write_text(json.dumps(record), encoding="utf-8")
     result = evaluate.run_runs(None)
     assert opened == [1]
     assert len(result["runs"]) == 8
@@ -286,14 +290,14 @@ def test_the_hand_written_set_must_still_be_private(monkeypatch):
     huggingface_hub = pytest.importorskip("huggingface_hub")
     monkeypatch.setattr(huggingface_hub, "HfApi", lambda: FakeHub(private=False))
     monkeypatch.setattr(evaluate, "_rows", lambda *a, **k: pytest.fail("a test set was opened"))
-    with pytest.raises(SystemExit, match="is public"):
+    with pytest.raises(evaluate.Stop, match="is public"):
         evaluate.load_test_sets("token")
 
 
 def test_the_v1_tag_must_not_have_moved(monkeypatch):
     huggingface_hub = pytest.importorskip("huggingface_hub")
     monkeypatch.setattr(huggingface_hub, "HfApi", lambda: FakeHub(tag="0" * 40))
-    with pytest.raises(SystemExit, match="now points to"):
+    with pytest.raises(evaluate.Stop, match="now points to"):
         evaluate.load_test_sets("token")
 
 
@@ -331,3 +335,81 @@ def test_a_failure_shows_only_its_type(tmp_path, monkeypatch, capsys):
     printed = capsys.readouterr()
     assert "Joy" not in printed.out + printed.err
     assert not (tmp_path / "tool.json").exists()
+
+
+def test_a_library_exit_shows_only_its_type(tmp_path, monkeypatch, capsys):
+    def fail(args):
+        raise SystemExit("Mwambie Joy Chebet aje")
+
+    monkeypatch.setattr(evaluate, "run_tool", fail)
+    with pytest.raises(SystemExit) as stop:
+        evaluate.main(["tool", "--out", str(tmp_path / "tool.json")])
+    assert str(stop.value.code) == "Stopped (SystemExit)."
+    printed = capsys.readouterr()
+    assert "Joy" not in printed.out + printed.err
+
+
+def test_the_evaluators_own_stops_keep_their_message(tmp_path, monkeypatch):
+    def stop(args):
+        raise evaluate.Stop("v1.0 now points to 000, not 111.")
+
+    monkeypatch.setattr(evaluate, "run_tool", stop)
+    with pytest.raises(SystemExit) as stopped:
+        evaluate.main(["tool", "--out", str(tmp_path / "tool.json")])
+    assert str(stopped.value.code) == "v1.0 now points to 000, not 111."
+
+
+def test_a_failed_save_keeps_the_previous_result(tmp_path, monkeypatch):
+    out = tmp_path / "tool.json"
+    out.write_text('{"previous": true}', encoding="utf-8")
+    # Not JSON: fails while the result is being written.
+    monkeypatch.setattr(evaluate, "run_tool", lambda args: {"bad": {1, 2}})
+    with pytest.raises(SystemExit, match="Stopped"):
+        evaluate.main(["tool", "--out", str(out), "--overwrite"])
+    assert out.read_text(encoding="utf-8") == '{"previous": true}'
+    assert [p.name for p in tmp_path.iterdir()] == ["tool.json"]
+
+
+def test_a_failed_move_keeps_the_previous_result(tmp_path, monkeypatch):
+    out = tmp_path / "tool.json"
+    out.write_text('{"previous": true}', encoding="utf-8")
+
+    def full(*args):
+        raise OSError(28, "No space left on device")
+
+    monkeypatch.setattr(evaluate.os, "replace", full)
+    with pytest.raises(OSError):
+        evaluate.save({"new": True}, out)
+    assert out.read_text(encoding="utf-8") == '{"previous": true}'
+    assert [p.name for p in tmp_path.iterdir()] == ["tool.json"]
+
+
+def test_preflight_checks_everything_without_opening_a_test_set(tmp_path, monkeypatch):
+    pytest.importorskip("huggingface_hub")
+    import shutil
+    from types import SimpleNamespace
+
+    monkeypatch.setattr(shutil, "disk_usage", lambda path: SimpleNamespace(free=80e9))
+    done = []
+    monkeypatch.setattr(evaluate, "check_test_sets", lambda token: done.append("test sets"))
+    monkeypatch.setattr(
+        evaluate, "recorded_runs", lambda: [{"pushed_to": "r", "model_commit": "c"}]
+    )
+    monkeypatch.setattr(evaluate, "check_models", lambda models, token: done.append(len(models)))
+    monkeypatch.setattr(evaluate, "presidio_analyzer", lambda: done.append("presidio"))
+    monkeypatch.setattr(evaluate, "check_runs", lambda records, token: done.append("runs"))
+    monkeypatch.setattr(evaluate, "load_test_sets", lambda token: pytest.fail("opened"))
+    monkeypatch.setattr(evaluate, "_rows", lambda *a, **k: pytest.fail("opened"))
+    result = evaluate.run_preflight(None)
+    assert done == ["test sets", 2, 1, "presidio", "runs"]
+    assert len(result["checked"]) == 5
+
+
+def test_preflight_stops_without_enough_disk(monkeypatch):
+    pytest.importorskip("huggingface_hub")
+    import shutil
+    from types import SimpleNamespace
+
+    monkeypatch.setattr(shutil, "disk_usage", lambda path: SimpleNamespace(free=5e9))
+    with pytest.raises(evaluate.Stop, match="5 GB free"):
+        evaluate.run_preflight(None)

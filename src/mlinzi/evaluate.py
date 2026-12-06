@@ -10,11 +10,14 @@ Three parts, each saved to its own file under results/final/:
 - ``baselines``: the regular expressions in mlinzi.patterns and Microsoft
   Presidio, on both test sets.
 
-Each part checks everything it needs before it opens a test set: the models
-exist at their commits, the hand-written set is still private, Presidio is
-installed, and, for ``runs``, that scoring each run on the validation set
-reproduces the scores recorded when it was trained. A part refuses to replace
-a saved result unless given ``--overwrite``, so a rerun is never silent.
+Run ``preflight`` first: it makes every check the three parts make, without
+opening a test set, so a problem with any part shows before any part is
+scored. It checks free disk space, that the models exist at their commits,
+that the hand-written set is still private, that Presidio is installed, and
+that rescoring each of the 20 runs on the validation set reproduces every
+score recorded when it was trained. Each part repeats its own checks. A part
+refuses to replace a saved result unless given ``--overwrite``, and a result
+is saved in one step, so a failed write never leaves a partial file.
 
 The hand-written set is private, so no result file holds a message or a
 detail: mistakes are listed by example id only. A failure is reported by its
@@ -23,6 +26,7 @@ error type only, since an error message could quote a test message.
 From the repository root, with a Hugging Face token that can read the private
 models and datasets in HF_TOKEN::
 
+    python -m mlinzi.evaluate preflight --out results/final/preflight.json
     python -m mlinzi.evaluate tool --out results/final/tool.json
     python -m mlinzi.evaluate runs --out results/final/runs.json
     python -m mlinzi.evaluate baselines --out results/final/baselines.json
@@ -66,8 +70,16 @@ TEST_SETS = {
 RUNS = Path("results/v1.0")
 EXPECTED_RUNS = 20
 LANGUAGES = ("en", "sw", "mixed")
-#: The evaluation batch size the recorded runs were scored with.
+#: The evaluation batch size the recorded runs were scored with (train.py).
 BATCH_SIZE = 16
+#: Free disk space the 20 runs need in the Hugging Face cache, in GB.
+DISK_NEEDED_GB = 30
+
+
+class Stop(Exception):
+    """A stop the evaluator chose, with a message that never holds test data.
+    Every other error, including a SystemExit raised by a library, is shown
+    by its type only."""
 
 
 def _rows(dataset: str, commit: str, filename: str, token: str | None) -> list[dict]:
@@ -78,17 +90,22 @@ def _rows(dataset: str, commit: str, filename: str, token: str | None) -> list[d
         return [json.loads(line) for line in f if line.strip()]
 
 
-def load_test_sets(token: str | None) -> dict[str, list[dict]]:
-    """Both test sets, after checking the v1.0 tag and that the hand-written
-    set is still private."""
+def check_test_sets(token: str | None) -> None:
+    """Check the v1.0 tag has not moved and the hand-written set is still
+    private, without downloading either test set."""
     from huggingface_hub import HfApi
 
     api = HfApi()
     tagged = api.dataset_info(DATASET, revision=DATASET_REVISION, token=token).sha
     if tagged != DATASET_COMMIT:
-        raise SystemExit(f"{DATASET_REVISION} now points to {tagged}, not {DATASET_COMMIT}.")
+        raise Stop(f"{DATASET_REVISION} now points to {tagged}, not {DATASET_COMMIT}.")
     if not api.dataset_info(HANDWRITTEN, token=token).private:
-        raise SystemExit(f"{HANDWRITTEN} is public. It must stay private until it is released.")
+        raise Stop(f"{HANDWRITTEN} is public. It must stay private until it is released.")
+
+
+def load_test_sets(token: str | None) -> dict[str, list[dict]]:
+    """Both test sets, after check_test_sets()."""
+    check_test_sets(token)
     return {name: _rows(*where, token=token) for name, where in TEST_SETS.items()}
 
 
@@ -99,7 +116,7 @@ def check_models(models: list[tuple[str, str]], token: str | None) -> None:
     api = HfApi()
     for repo, commit in models:
         if api.model_info(repo, revision=commit, token=token).sha != commit:
-            raise SystemExit(f"{repo} has no commit {commit}.")
+            raise Stop(f"{repo} has no commit {commit}.")
 
 
 def decision_summary(pairs: list[tuple[str, str]]) -> dict:
@@ -241,31 +258,43 @@ def run_tool(args: argparse.Namespace) -> dict:
     }
 
 
-def predict(model, tokenizer, encoded: list[dict], task: str, batch_size: int = BATCH_SIZE):
-    """Predicted and gold label ids for each encoded example, as the Trainer
-    computed them when the runs were trained: the same collators, batches of
-    16, and, on a GPU, float16 mixed precision."""
-    import torch
-    from transformers import DataCollatorForTokenClassification, DataCollatorWithPadding
+def predict(model, tokenizer, encoded: list[dict], task: str) -> tuple[list, list]:
+    """Predicted and gold label ids for each encoded example, from the same
+    Trainer setup that scored the runs in train.py: its collators, evaluation
+    batch size and, on a GPU, float16 mixed precision. Using the Trainer
+    itself, not a copy of its loop, keeps the predictions the same."""
+    import tempfile
 
-    collate = (
+    import numpy as np
+    import torch
+    from datasets import Dataset
+    from transformers import (
+        DataCollatorForTokenClassification,
+        DataCollatorWithPadding,
+        Trainer,
+        TrainingArguments,
+    )
+
+    collator = (
         DataCollatorForTokenClassification(tokenizer=tokenizer)
         if task == "tokens"
         else DataCollatorWithPadding(tokenizer=tokenizer)
     )
-    device = next(model.parameters()).device
-    predictions, gold = [], []
-    for i in range(0, len(encoded), batch_size):
-        batch = collate(encoded[i : i + batch_size])
-        labels = batch.pop("labels")
-        with (
-            torch.inference_mode(),
-            torch.autocast("cuda", dtype=torch.float16, enabled=device.type == "cuda"),
-        ):
-            logits = model(**{k: v.to(device) for k, v in batch.items()}).logits
-        predictions += logits.argmax(-1).cpu().tolist()
-        gold += labels.tolist()
-    return predictions, gold
+    columns = ["input_ids", "attention_mask", "labels"]
+    with tempfile.TemporaryDirectory() as output_dir:
+        trainer = Trainer(
+            model=model,
+            args=TrainingArguments(
+                output_dir=output_dir,
+                per_device_eval_batch_size=BATCH_SIZE,
+                fp16=torch.cuda.is_available(),
+                report_to="none",
+            ),
+            processing_class=tokenizer,
+            data_collator=collator,
+        )
+        output = trainer.predict(Dataset.from_list(encoded).select_columns(columns))
+    return np.argmax(output.predictions, axis=-1).tolist(), output.label_ids.tolist()
 
 
 def macro_f1(predictions: list[int], gold: list[int], n_labels: int) -> float:
@@ -290,18 +319,35 @@ def spread(values: list[float]) -> dict:
 
 #: The headline score of each task, used for the mean and spread.
 HEADLINE = {"tokens": "detail_f1", "document": "macro_f1"}
-#: Recorded validation scores that rescoring must reproduce exactly.
-CHECKED = {"tokens": ("detail_f1", "token_f1"), "document": ("accuracy",)}
 
 
-def run_runs(args: argparse.Namespace) -> dict:
-    import torch
+def recorded_runs() -> list[dict]:
+    records = [json.loads(p.read_text(encoding="utf-8")) for p in sorted(RUNS.glob("*.json"))]
+    if len(records) != EXPECTED_RUNS:
+        raise Stop(f"Expected the {EXPECTED_RUNS} recorded runs in {RUNS}, found {len(records)}.")
+    return records
+
+
+def load_run(record: dict, token: str | None):
+    """A recorded run's tokenizer and model, from its exact commit."""
     from transformers import (
         AutoModelForSequenceClassification,
         AutoModelForTokenClassification,
         AutoTokenizer,
     )
 
+    repo, commit = record["pushed_to"], record["model_commit"]
+    model_class = (
+        AutoModelForTokenClassification
+        if record["task"] == "tokens"
+        else AutoModelForSequenceClassification
+    )
+    tokenizer = AutoTokenizer.from_pretrained(repo, revision=commit, token=token)
+    return tokenizer, model_class.from_pretrained(repo, revision=commit, token=token)
+
+
+def score_run(model, tokenizer, task: str, rows: list[dict]) -> dict:
+    """The scores train.py records, for one model on one set of examples."""
     from mlinzi.train import (
         DOC_LABELS,
         document_metrics,
@@ -310,61 +356,44 @@ def run_runs(args: argparse.Namespace) -> dict:
         token_metrics,
     )
 
-    token = os.environ.get("HF_TOKEN")
-    records = [json.loads(p.read_text(encoding="utf-8")) for p in sorted(RUNS.glob("*.json"))]
-    if len(records) != EXPECTED_RUNS:
-        raise SystemExit(
-            f"Expected the {EXPECTED_RUNS} recorded runs in {RUNS}, found {len(records)}."
-        )
-    check_models([(r["pushed_to"], r["model_commit"]) for r in records], token)
-    device = "cuda" if torch.cuda.is_available() else "cpu"
+    encode = encode_tokens if task == "tokens" else encode_document
+    predictions, gold = predict(model, tokenizer, [encode(tokenizer, r) for r in rows], task)
+    if task == "tokens":
+        return token_metrics(predictions, gold)
+    return {
+        **document_metrics(predictions, gold),
+        "macro_f1": macro_f1(predictions, gold, len(DOC_LABELS)),
+    }
 
-    def scores(model, tokenizer, task, rows):
-        encode = encode_tokens if task == "tokens" else encode_document
-        encoded = [
-            {k: v for k, v in encode(tokenizer, r).items() if k != "token_type_ids"} for r in rows
-        ]
-        predictions, gold = predict(model, tokenizer, encoded, task)
-        if task == "tokens":
-            return token_metrics(predictions, gold)
-        return {
-            **document_metrics(predictions, gold),
-            "macro_f1": macro_f1(predictions, gold, len(DOC_LABELS)),
-        }
 
-    def load(record):
-        task, repo, commit = record["task"], record["pushed_to"], record["model_commit"]
-        model_class = (
-            AutoModelForTokenClassification
-            if task == "tokens"
-            else AutoModelForSequenceClassification
-        )
-        tokenizer = AutoTokenizer.from_pretrained(repo, revision=commit, token=token)
-        model = model_class.from_pretrained(repo, revision=commit, token=token)
-        return tokenizer, model.to(device).eval()
-
-    # Rescore every run on the validation set first. If the recorded scores are
-    # not reproduced exactly, stop before the test sets are opened: the
-    # prediction loop would not match how the runs were scored. Models are
-    # loaded one at a time (20 would not fit in memory) and come from the
-    # local cache the second time.
+def check_runs(records: list[dict], token: str | None) -> None:
+    """Rescore every run on the validation set and stop unless every score
+    recorded in training comes out the same. Prediction uses the Trainer, as
+    in training, so this checks the setup (libraries, GPU, models) matches.
+    Models are loaded one at a time: 20 would not fit in memory."""
     validation = _rows(DATASET, DATASET_COMMIT, VALIDATION_FILE, token)
     for record in records:
-        tokenizer, model = load(record)
-        again = scores(model, tokenizer, record["task"], validation)
+        tokenizer, model = load_run(record, token)
+        again = score_run(model, tokenizer, record["task"], validation)
         del model
-        for key in CHECKED[record["task"]]:
-            recorded = record["metrics"][f"eval_{key}"]
-            if again[key] != recorded:
-                raise SystemExit(
+        recorded = {k[len("eval_") :]: v for k, v in record["metrics"].items()}
+        for key, value in again.items():
+            if key in recorded and recorded[key] != value:
+                raise Stop(
                     f"Rescoring {record['pushed_to']} at {record['model_commit'][:7]} on the "
-                    f"validation set gives {key} {again[key]}, but {recorded} was recorded."
+                    f"validation set gives {key} {value}, but {recorded[key]} was recorded."
                 )
 
+
+def run_runs(args: argparse.Namespace) -> dict:
+    token = os.environ.get("HF_TOKEN")
+    records = recorded_runs()
+    check_models([(r["pushed_to"], r["model_commit"]) for r in records], token)
+    check_runs(records, token)
     test_sets = load_test_sets(token)
     runs = []
     for record in records:
-        tokenizer, model = load(record)
+        tokenizer, model = load_run(record, token)
         runs.append(
             {
                 "base_model": record["base_model"],
@@ -373,7 +402,7 @@ def run_runs(args: argparse.Namespace) -> dict:
                 "repo": record["pushed_to"],
                 "commit": record["model_commit"],
                 "scores": {
-                    name: scores(model, tokenizer, record["task"], rows)
+                    name: score_run(model, tokenizer, record["task"], rows)
                     for name, rows in test_sets.items()
                 },
             }
@@ -392,23 +421,61 @@ def run_runs(args: argparse.Namespace) -> dict:
             }
     return {
         "note": "raw predictions of every recorded run, without the decision threshold; "
-        "each run first reproduced its recorded validation scores",
+        "each run first reproduced every score recorded on the validation set",
         **_header(test_sets),
         "summary": summary,
         "runs": runs,
     }
 
 
-def run_baselines(args: argparse.Namespace) -> dict:
+def presidio_analyzer():
     try:
         from mlinzi import presidio_baseline
 
-        analyzer = presidio_baseline.build_analyzer()
+        return presidio_baseline.build_analyzer()
     except (ImportError, OSError) as error:
-        raise SystemExit(
+        raise Stop(
             f"Presidio is not ready ({type(error).__name__}). Install the baselines extra "
             "and en_core_web_lg."
         ) from None
+
+
+def run_preflight(args: argparse.Namespace) -> dict:
+    """Every check the three parts make, without opening a test set. Run this
+    first, so a problem with any part shows before any part is scored."""
+    import shutil
+
+    from huggingface_hub.constants import HF_HUB_CACHE
+
+    token = os.environ.get("HF_TOKEN")
+    Path(HF_HUB_CACHE).mkdir(parents=True, exist_ok=True)
+    free_gb = shutil.disk_usage(HF_HUB_CACHE).free / 1e9
+    if free_gb < DISK_NEEDED_GB:
+        raise Stop(f"{free_gb:.0f} GB free for the model cache; the runs need {DISK_NEEDED_GB}.")
+    check_test_sets(token)
+    records = recorded_runs()
+    check_models(list(CHOSEN_MODELS.values()), token)
+    check_models([(r["pushed_to"], r["model_commit"]) for r in records], token)
+    presidio_analyzer()
+    check_runs(records, token)
+    return {
+        "checked": [
+            "free disk space for the model cache",
+            "the v1.0 tag and the hand-written set's privacy",
+            "the chosen models and all 20 runs at their commits",
+            "Presidio and its English model",
+            "every run reproduces its recorded validation scores",
+        ],
+        "free_disk_gb": round(free_gb),
+        "code_commit": _commit(),
+        "date": date.today().isoformat(),
+    }
+
+
+def run_baselines(args: argparse.Namespace) -> dict:
+    from mlinzi import presidio_baseline
+
+    analyzer = presidio_analyzer()
     test_sets = load_test_sets(os.environ.get("HF_TOKEN"))
     report = {"regex": {}, "presidio": {}}
     for name, rows in test_sets.items():
@@ -436,14 +503,42 @@ def run_baselines(args: argparse.Namespace) -> dict:
     }
 
 
+PARTS = {
+    "preflight": "every check the other parts make, without opening a test set",
+    "tool": "the chosen models with the threshold and rules, on both test sets",
+    "runs": "all 20 recorded runs on their raw predictions",
+    "baselines": "the regex and Presidio baselines on both test sets",
+}
+
+
+def save(result: dict, out: Path) -> None:
+    """Write to a temporary file next to ``out``, then move it into place in
+    one step, so a failed write never leaves a partial or truncated result."""
+    import tempfile
+
+    out.parent.mkdir(parents=True, exist_ok=True)
+    data = json.dumps(result, indent=2, ensure_ascii=False) + "\n"
+    with tempfile.NamedTemporaryFile(
+        "w", encoding="utf-8", dir=out.parent, prefix=f".{out.name}.", delete=False
+    ) as file:
+        temporary = Path(file.name)
+        try:
+            file.write(data)
+        except BaseException:
+            file.close()
+            temporary.unlink(missing_ok=True)
+            raise
+    try:
+        os.replace(temporary, out)
+    except BaseException:
+        temporary.unlink(missing_ok=True)
+        raise
+
+
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     commands = parser.add_subparsers(dest="command", required=True)
-    for name, help_text in (
-        ("tool", "the chosen models with the threshold and rules, on both test sets"),
-        ("runs", "all 20 recorded runs on their raw predictions"),
-        ("baselines", "the regex and Presidio baselines on both test sets"),
-    ):
+    for name, help_text in PARTS.items():
         command = commands.add_parser(name, help=help_text)
         command.add_argument("--out", type=Path, required=True, help="where to save (.json)")
         command.add_argument(
@@ -455,16 +550,20 @@ def main(argv: list[str] | None = None) -> None:
             f"{args.out} already exists. The evaluation is run once; add --overwrite only "
             "if this run is meant to replace it."
         )
-    run = {"tool": run_tool, "runs": run_runs, "baselines": run_baselines}[args.command]
+    run = {
+        "preflight": run_preflight,
+        "tool": run_tool,
+        "runs": run_runs,
+        "baselines": run_baselines,
+    }[args.command]
     try:
-        result = run(args)
-    except SystemExit:
-        raise
-    except Exception as error:
-        # Only the error type: its message could quote a test message.
+        save(run(args), args.out)
+    except Stop as stop:
+        raise SystemExit(str(stop)) from None
+    except (Exception, SystemExit) as error:
+        # Only the type, even for a library's SystemExit: its message could
+        # quote a test message.
         raise SystemExit(f"Stopped ({type(error).__name__}).") from None
-    args.out.parent.mkdir(parents=True, exist_ok=True)
-    args.out.write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(f"Saved {args.out}")
 
 
