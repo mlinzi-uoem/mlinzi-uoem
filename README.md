@@ -41,17 +41,19 @@ The final evaluation ran once, after the models, the seed and the decision thres
 | | Generated test set (134) | Hand-written test set (120) |
 |---|---|---|
 | Decisions right | 92.5% | 88.3% |
-| Labeled details left visible | 0.9% | 7.6% |
+| Labeled detail occurrences left visible | 0.9% | 7.6% |
 | Texts that should be allowed but were blocked | 2 of 42 | 0 of 40 |
 | Exam and confidential texts blocked | 41 of 43 | 18 of 30 |
 
-The tool keeps most personal details from being sent in human writing, but recognizes exam and confidential content much less reliably there than in generated text. On the hand-written set, Microsoft Presidio and the patterns alone each got 64.2% of decisions right. All results, the baselines, the review of mistakes and the limitations are in [results/README.md](results/README.md).
+On the hand-written test set, 122 of the 132 labeled detail occurrences would not have been left visible, counting those in blocked texts, but exam and confidential content was recognized much less reliably than in generated text. On the hand-written set, Microsoft Presidio and the patterns alone each got 64.2% of decisions right. All results, the baselines, the review of mistakes and the limitations are in [results/README.md](results/README.md).
 
 ## Models and data
 
-- Word-level model: [mlinzi-uoem/mlinzi-afroxlmr-tokens](https://huggingface.co/mlinzi-uoem/mlinzi-afroxlmr-tokens)
-- Whole-text model: [mlinzi-uoem/mlinzi-afroxlmr-document](https://huggingface.co/mlinzi-uoem/mlinzi-afroxlmr-document)
-- Dataset: [mlinzi-uoem/mlinzi-data](https://huggingface.co/datasets/mlinzi-uoem/mlinzi-data)
+The tool uses seed 46 of each model, at the commits below, which were the ones evaluated. Each model repository also holds the other training runs, with seed 42 on its `main` branch, so load these models by commit (see [docs/model-choice.md](docs/model-choice.md)).
+
+- Word-level model: [mlinzi-uoem/mlinzi-afroxlmr-tokens](https://huggingface.co/mlinzi-uoem/mlinzi-afroxlmr-tokens/tree/ff12898a6d7209acaafb8488f99307300caea7df), commit `ff12898a6d7209acaafb8488f99307300caea7df`
+- Whole-text model: [mlinzi-uoem/mlinzi-afroxlmr-document](https://huggingface.co/mlinzi-uoem/mlinzi-afroxlmr-document/tree/55961f37d7695bee54742bc6897868a1a8c7abc9), commit `55961f37d7695bee54742bc6897868a1a8c7abc9`
+- Dataset: [mlinzi-uoem/mlinzi-data](https://huggingface.co/datasets/mlinzi-uoem/mlinzi-data), tag `v1.0`
 
 The hand-written test set is kept private.
 
@@ -84,7 +86,11 @@ python -m pip install --group dev
 pytest
 ```
 
-The models and dataset are public, so running and testing need no token. To push models or data to the Hugging Face Hub, copy `.env.example` to `.env` and add your own token. Never commit `.env`.
+The demo and the tests need no token. The command-line tools for training and evaluation read `HF_TOKEN` from the environment and do not load `.env` themselves. Keep your token in `.env` (copied from `.env.example` and ignored by Git; never commit it) and export it before running them, for example:
+
+```bash
+set -a; source .env; set +a
+```
 
 ### Running the demo
 
