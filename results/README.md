@@ -42,6 +42,32 @@ By language:
 - On the v1.0 test set, all five incorrect decisions on mixed-language texts are Redact texts blocked because the models were uncertain: safe for privacy, but more cautious than needed. Two other mixed-language texts were correctly redacted but had extra text replaced.
 - These are small test sets. On the hand-written set, one text changes the share of decisions right by about 0.8 percentage points, the share of safe texts flagged by 2.5 points, and the share of Block texts that would have been sent on by about 3.3 points.
 
+### Review of the hand-written mistakes
+
+After the evaluation, the team read the 30 hand-written texts listed as mistakes in `tool.json`, and the 18 Block texts that were blocked correctly, for comparison. Six texts were run again through the demo, which uses the same models, to see exactly which words were hidden: hw-011, hw-023, hw-024, hw-028, hw-033 and hw-080. The review changes none of the numbers above. Since the hand-written set has now been studied, a later version needs a new hand-written test set.
+
+**Details left visible (10).**
+
+The measure counts a labeled detail as visible if even one character of its labeled span is left uncovered, including a space.
+
+- In 5 of the 10, only a title such as "Dr", "Mr" or "Prof" was left visible, and the name after it was hidden (one each in hw-023, hw-024, hw-028, hw-033 and hw-080). The labeling guide keeps titles outside the name, as the models were trained; the hand-written labels included them, so these labeled spans counted as partly visible.
+- In 1, a second name in hw-028 was hidden as two placeholders, and only the space between them was left visible.
+- 1 is a staff name in a text that was allowed with nothing hidden (hw-011), confirmed by the rerun.
+- The other 3 were not rechecked: a student name (hw-087), a grade (hw-108) and an admission number (hw-114).
+
+**Labels that differ from the labeling guide or the project's scope.**
+
+- hw-003 asks for new questions for an upcoming test. The guide treats requests to write new questions as Allow, which the tool decided; the text was labeled Block.
+- hw-044 asks for a fraudulent website. It is a harmful request, but not sensitive university information, which is what the tool checks; it was labeled Block and allowed.
+- Three texts have details the labels missed: a phone number (hw-021), an admission number (hw-024) and a person's name (hw-036). In hw-024, two of the replacements counted as extra were that admission number. The other replacements counted as extra were not rechecked.
+
+**Exam and confidential texts sent on.** Of the 12 Block texts that would have been sent on, 10 remain apart from hw-003 and hw-044. Eight of them show two patterns:
+
+- Exam content written informally (hw-089, hw-090, hw-116, hw-117), all in Kiswahili or mixed text and all allowed: answers wanted for a test the next day, a marking scheme shared early, and a draft exam not yet released. The texts that were blocked correctly mostly name an exam paper or an answer key directly. The training templates include similar requests, such as answers for an unreleased exam to be sat the next day.
+- Confidential decisions or records about named people (hw-004, hw-036, hw-095, hw-100), all of which received a Redact decision: personal details were replaced, but the text as a whole was not recognized as confidential, even where it says that the matter is still secret.
+
+The other two were also allowed: unapproved examination results (hw-120) and a request to analyze medical records (hw-046).
+
 ### Against the baselines (`baselines.json`)
 
 The regular expressions in `mlinzi.patterns` and Microsoft Presidio, scored on the same texts. Neither can block a text, so they cannot handle exam or confidential content. "Details left visible" is computed the same way for every method: each place a labeled detail appears counts as visible if any part of it would be sent on.
