@@ -14,7 +14,8 @@ authors:
     affiliation: University of Embu
 repository-code: "https://github.com/mlinzi-uoem/mlinzi-uoem"
 license: Apache-2.0
-version: 0.1.0
+version: 1.0.0
+date-released: "2026-12-06"
 keywords:
   - privacy
   - sensitive data detection
