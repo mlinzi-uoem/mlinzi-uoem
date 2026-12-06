@@ -58,7 +58,7 @@ data = load_dataset(
 | test | 134 | 58 | 56 | 20 |
 | **total** | **1,200** | **540** | **480** | **180** |
 
-The dataset aims for about 35% Allow, 40% Redact and 25% Block within each language, so the language of a text does not hint at its decision. The test split has 42 Allow, 49 Redact and 43 Block texts; 20 are exam content and 23 confidential.
+The dataset aims for about 35% Allow, 40% Redact and 25% Block within each language, so that the language of a text does not hint at its decision; the shares reached differ somewhat between languages. The test split has 42 Allow, 49 Redact and 43 Block texts; 20 are exam content and 23 confidential.
 
 Examples made from the same template, including reworded versions, are near-twins, so each template's examples are in one split only ([split.py](https://github.com/mlinzi-uoem/mlinzi-uoem/blob/main/src/mlinzi/split.py)). Validation and test therefore use templates not seen in training.
 
@@ -77,6 +77,7 @@ Each line of the JSON Lines files is one example, for instance (the `id` and `te
 - `doc_label`: `EXAM_CONTENT`, `CONFIDENTIAL_INTERNAL` or `NONE`.
 - `decision`: `Allow`, `Redact` or `Block`, derived from the labels by the rules in [decision-rules.md](https://github.com/mlinzi-uoem/mlinzi-uoem/blob/main/docs/decision-rules.md).
 - `template_id`: the template the example was generated from.
+- `source_id` and `reworded`: only on reworded examples (see below). `source_id` is the `id` of the original example and `reworded` is `true`.
 
 The [labeling guide](https://github.com/mlinzi-uoem/mlinzi-uoem/blob/main/docs/labeling-guide.md) defines every label, including where exam content ends and general teaching requests begin.
 
@@ -84,7 +85,7 @@ The [labeling guide](https://github.com/mlinzi-uoem/mlinzi-uoem/blob/main/docs/l
 
 1. The team wrote sentence templates in English, Kiswahili and mixed text ([data/templates](https://github.com/mlinzi-uoem/mlinzi-uoem/tree/main/data/templates)), including texts that look sensitive but are not, and single details hidden in longer texts.
 2. The generator ([generate.py](https://github.com/mlinzi-uoem/mlinzi-uoem/blob/main/src/mlinzi/generate.py)) filled each template with fictional values and, because it inserted the values itself, recorded the labels exactly.
-3. Some examples were reworded to sound less like templates. A reworded version kept the original's labels and was used only if it passed automatic checks: every labeled detail still appears unchanged, no new detail was added, and no template placeholder is left ([reword.py](https://github.com/mlinzi-uoem/mlinzi-uoem/blob/main/src/mlinzi/reword.py)).
+3. Some examples were reworded to sound less like templates. A reworded version kept the original's labels and was used only if it passed automatic checks: every labeled detail still appears unchanged, no new email address or number of four or more digits was added, and no template placeholder is left. Other new details, such as a new name, are not caught by these checks and were left to the review ([reword.py](https://github.com/mlinzi-uoem/mlinzi-uoem/blob/main/src/mlinzi/reword.py)).
 4. The team reviewed the examples against the labeling guide and fixed the templates that produced problems.
 
 ## Uses

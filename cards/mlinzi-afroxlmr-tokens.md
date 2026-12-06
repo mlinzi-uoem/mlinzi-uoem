@@ -49,9 +49,9 @@ Seven kinds of detail, as defined in the [labeling guide](https://github.com/mli
 
 ## Evaluation
 
-Scores of this model on its own, from its raw predictions. A detail counts as found only if its exact start and end are right; word-level scores give credit word by word.
+Scores of this model on its own, from its raw predictions. A detail counts as found only if its first token, last token and kind are all right. Token-level scores give credit for each tokenizer token, including pieces of words.
 
-| Data | Detail precision | Detail recall | Detail F1 | Word-level F1 |
+| Data | Detail precision | Detail recall | Detail F1 | Token-level F1 |
 |---|---|---|---|---|
 | v1.0 validation (126 generated examples) | 0.977 | 0.984 | 0.980 | 0.994 |
 | v1.0 test (134 generated examples) | 0.843 | 0.974 | 0.904 | 0.963 |
@@ -64,13 +64,21 @@ The validation scores were used to choose this run, so they are optimistic. The 
 - Trained only on synthetic text from templates about a Kenyan university. Real messages are more varied; on the hand-written test set, detail F1 fell from 0.904 to 0.793.
 - The hand-written test set has 120 messages by one writer, so its results are uncertain.
 - It covers only the seven kinds of detail above. Names of other people in a message, such as a job candidate, may be missed or given the wrong kind.
-- It reads at most 256 tokens; longer text is cut off.
+- Training and the scores below used at most 256 tokens of each text. MLINZI-UoEm blocks any text longer than 256 tokens instead of judging part of it. The pipeline example above does not apply that limit, so check the length yourself if you use the model on its own.
 - Names from communities and spellings that the templates did not include may be found less reliably. This was not measured.
 - It is a research prototype. It has not been tested on real university records and should not be relied on to protect real data without further testing and human review.
 
 ## License
 
-Apache License 2.0. The base model, AfroXLMR-base, is released under the MIT license.
+Apache License 2.0.
+
+The base model, [AfroXLMR-base](https://huggingface.co/Davlan/afro-xlmr-base), is declared under the MIT license on its Hugging Face page, which gives no separate copyright line; it was released by Jesujoba O. Alabi, David Ifeoluwa Adelani, Marius Mosbach and Dietrich Klakow. Its MIT permission notice:
+
+> Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+>
+> The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+>
+> THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ## Citation
 

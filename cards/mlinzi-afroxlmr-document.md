@@ -64,16 +64,24 @@ The validation scores were used to choose this run, so they are optimistic. The 
 
 ## Limitations
 
-- **It misses many exam and confidential texts written by people.** On the hand-written test set, it recognized 7 of 12 exam texts and 11 of 18 confidential texts. The review of the mistakes found two patterns: exam requests written informally in Kiswahili or mixed text, and confidential decisions about named people.
+- **It misses many exam and confidential texts written by people.** On the hand-written test set, it recognized 7 of 12 exam texts and 11 of 18 confidential texts. A review of the whole tool's mistakes on that set found two patterns: exam requests written informally in Kiswahili or mixed text, and confidential decisions about named people.
 - Trained only on synthetic text from templates about a Kenyan university, which is less varied than real writing.
 - The hand-written test set has 120 messages by one writer, so its results are uncertain.
-- It reads at most 256 tokens; longer text is cut off.
+- Training and the scores below used at most 256 tokens of each text. MLINZI-UoEm blocks any text longer than 256 tokens instead of judging part of it. The pipeline example above does not apply that limit, so check the length yourself if you use the model on its own.
 - It judges the text it is given. A message that only refers to an attached file cannot show what the file contains.
 - It is a research prototype. It has not been tested on real university documents and should not be relied on to protect real data without further testing and human review.
 
 ## License
 
-Apache License 2.0. The base model, AfroXLMR-base, is released under the MIT license.
+Apache License 2.0.
+
+The base model, [AfroXLMR-base](https://huggingface.co/Davlan/afro-xlmr-base), is declared under the MIT license on its Hugging Face page, which gives no separate copyright line; it was released by Jesujoba O. Alabi, David Ifeoluwa Adelani, Marius Mosbach and Dietrich Klakow. Its MIT permission notice:
+
+> Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+>
+> The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+>
+> THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ## Citation
 
