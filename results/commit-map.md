@@ -1,6 +1,6 @@
 # Commit IDs in the result files
 
-Before the repository was made public, its history was rewritten to remove personal email addresses and a personal tool settings file (`.claude/settings.json`, with its entries in `.gitignore`). Apart from those, every commit kept its content, but most commits got new IDs.
+Before the repository was made public, its history was rewritten to remove personal email addresses (from commit authors, and one address in an early version of a template, replaced with a fictional one) and a personal tool settings file (`.claude/settings.json`, with its entries in `.gitignore`). All other tracked file content was preserved, but most commits got new IDs, and one commit that changed only the settings file was dropped.
 
 The result files in this folder record the commit IDs of the code that produced them, as they were when each result was saved. This table gives the matching commit in this repository for each of them. The documentation already uses the new IDs.
 
