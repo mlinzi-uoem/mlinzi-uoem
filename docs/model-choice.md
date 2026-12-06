@@ -13,7 +13,7 @@ AfroXLMR-base trained with seed 46, for both tasks:
 
 Load these models by commit, for example `AutoModelForTokenClassification.from_pretrained(repo, revision=commit)`, so later uploads to the branch do not change them.
 
-Both were trained with `notebooks/02-train-v1.ipynb` at commit `af3bd5f730b52aaaf45118e41361783ce1b228a7` on dataset `v1.0` (commit `f35d26bfed9328a13abc053a7e2341d9bc802e3a`). Their results are `results/v1.0/afroxlmr-tokens-v1.0-seed46.json` and `results/v1.0/afroxlmr-document-v1.0-seed46.json`.
+Both were trained with `notebooks/02-train-v1.ipynb` at commit `a8a13a6ebbf33492a7aa3e2ac59f206f5fe6f213` on dataset `v1.0` (commit `f35d26bfed9328a13abc053a7e2341d9bc802e3a`). Their results are `results/v1.0/afroxlmr-tokens-v1.0-seed46.json` and `results/v1.0/afroxlmr-document-v1.0-seed46.json`.
 
 ## Why AfroXLMR-base
 

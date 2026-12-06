@@ -47,7 +47,7 @@ As defined in the [labeling guide](https://github.com/mlinzi-uoem/mlinzi-uoem/bl
 
 - Base model: [Davlan/afro-xlmr-base](https://huggingface.co/Davlan/afro-xlmr-base) (MIT license), XLM-R-base further trained on African languages including Kiswahili.
 - Data: the 940 training examples of [mlinzi-uoem/mlinzi-data](https://huggingface.co/datasets/mlinzi-uoem/mlinzi-data) `v1.0` (commit `f35d26b`): 426 English, 374 Kiswahili and 140 mixed. All examples are synthetic, generated from templates; none come from real records.
-- Settings: 5 epochs, learning rate 3e-5, batch size 16, at most 256 tokens, mixed precision on a Tesla T4, seed 46, with `notebooks/02-train-v1.ipynb` at commit `af3bd5f`.
+- Settings: 5 epochs, learning rate 3e-5, batch size 16, at most 256 tokens, mixed precision on a Tesla T4, seed 46, with `notebooks/02-train-v1.ipynb` at commit `a8a13a6`.
 - Choice: AfroXLMR-base and XLM-R-base were each trained with five seeds, and this run was chosen from validation results before any test set was used ([model-choice.md](https://github.com/mlinzi-uoem/mlinzi-uoem/blob/main/docs/model-choice.md)).
 
 ## Evaluation
