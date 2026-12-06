@@ -195,7 +195,7 @@ def test_runs_score_every_recorded_run(tmp_path, monkeypatch):
                 record = {
                     "task": task, "base_model": base, "pushed_to": f"{base}-{task}",
                     "model_commit": "c" * 40, "settings": {"seed": seed},
-                    "metrics": {"eval_accuracy": 2.0},
+                    "metrics": {},
                 }  # fmt: skip
                 name = f"{base[-6:]}-{task}-{seed}.json"
                 (runs / name).write_text(json.dumps(record), encoding="utf-8")
@@ -207,16 +207,32 @@ def test_runs_score_every_recorded_run(tmp_path, monkeypatch):
     monkeypatch.setattr(evaluate, "_rows", lambda *a, **k: ROWS)
     monkeypatch.setattr(evaluate, "EXPECTED_RUNS", 8)
 
-    # A run that does not reproduce a score recorded on the validation set
+    # A record without its validation scores is refused.
+    with pytest.raises(evaluate.Stop, match="has no recorded"):
+        evaluate.run_runs(None)
+
+    # Record the scores these models really give on the "validation" rows,
+    # then change one: a run that does not reproduce its recorded scores
     # stops the evaluation before any test set is opened.
-    with pytest.raises(evaluate.Stop, match="validation set gives accuracy"):
+    paths = sorted(runs.glob("*.json"))
+    for path in paths:
+        record = json.loads(path.read_text(encoding="utf-8"))
+        tokenizer, model = evaluate.load_run(record, None)
+        scores = evaluate.score_run(model, tokenizer, record["task"], ROWS)
+        record["metrics"] = {
+            f"eval_{k}": scores[k] for k in evaluate.VALIDATION_SCORES[record["task"]]
+        }
+        path.write_text(json.dumps(record), encoding="utf-8")
+    honest = paths[0].read_text(encoding="utf-8")
+    changed = json.loads(honest)
+    key = next(iter(changed["metrics"]))
+    changed["metrics"][key] = "something else"
+    paths[0].write_text(json.dumps(changed), encoding="utf-8")
+    with pytest.raises(evaluate.Stop, match="on the validation set gives"):
         evaluate.run_runs(None)
     assert opened == []
 
-    for path in runs.glob("*.json"):
-        record = json.loads(path.read_text(encoding="utf-8"))
-        record["metrics"] = {}
-        path.write_text(json.dumps(record), encoding="utf-8")
+    paths[0].write_text(honest, encoding="utf-8")
     result = evaluate.run_runs(None)
     assert opened == [1]
     assert len(result["runs"]) == 8
@@ -325,6 +341,8 @@ def test_a_saved_result_is_not_replaced_without_overwrite(tmp_path, monkeypatch)
 
 
 def test_a_failure_shows_only_its_type(tmp_path, monkeypatch, capsys):
+    preflight_done(tmp_path)
+
     def fail(args):
         raise ValueError("could not read 'Mwambie Joy Chebet aje'")
 
@@ -337,7 +355,15 @@ def test_a_failure_shows_only_its_type(tmp_path, monkeypatch, capsys):
     assert not (tmp_path / "tool.json").exists()
 
 
+def preflight_done(folder):
+    (folder / "preflight.json").write_text(
+        json.dumps({"code_commit": evaluate._commit()}), encoding="utf-8"
+    )
+
+
 def test_a_library_exit_shows_only_its_type(tmp_path, monkeypatch, capsys):
+    preflight_done(tmp_path)
+
     def fail(args):
         raise SystemExit("Mwambie Joy Chebet aje")
 
@@ -350,6 +376,8 @@ def test_a_library_exit_shows_only_its_type(tmp_path, monkeypatch, capsys):
 
 
 def test_the_evaluators_own_stops_keep_their_message(tmp_path, monkeypatch):
+    preflight_done(tmp_path)
+
     def stop(args):
         raise evaluate.Stop("v1.0 now points to 000, not 111.")
 
@@ -360,6 +388,7 @@ def test_the_evaluators_own_stops_keep_their_message(tmp_path, monkeypatch):
 
 
 def test_a_failed_save_keeps_the_previous_result(tmp_path, monkeypatch):
+    preflight_done(tmp_path)
     out = tmp_path / "tool.json"
     out.write_text('{"previous": true}', encoding="utf-8")
     # Not JSON: fails while the result is being written.
@@ -367,7 +396,7 @@ def test_a_failed_save_keeps_the_previous_result(tmp_path, monkeypatch):
     with pytest.raises(SystemExit, match="Stopped"):
         evaluate.main(["tool", "--out", str(out), "--overwrite"])
     assert out.read_text(encoding="utf-8") == '{"previous": true}'
-    assert [p.name for p in tmp_path.iterdir()] == ["tool.json"]
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["preflight.json", "tool.json"]
 
 
 def test_a_failed_move_keeps_the_previous_result(tmp_path, monkeypatch):
@@ -413,3 +442,71 @@ def test_preflight_stops_without_enough_disk(monkeypatch):
     monkeypatch.setattr(shutil, "disk_usage", lambda path: SimpleNamespace(free=5e9))
     with pytest.raises(evaluate.Stop, match="5 GB free"):
         evaluate.run_preflight(None)
+
+
+def test_scoring_parts_need_preflight_on_this_code(tmp_path, monkeypatch):
+    monkeypatch.setattr(evaluate, "run_tool", lambda args: pytest.fail("scored"))
+    out = str(tmp_path / "tool.json")
+    with pytest.raises(SystemExit, match="Run preflight first"):
+        evaluate.main(["tool", "--out", out])
+    (tmp_path / "preflight.json").write_text('{"code_commit": "other"}', encoding="utf-8")
+    with pytest.raises(SystemExit, match="from other code"):
+        evaluate.main(["tool", "--out", out])
+    preflight_done(tmp_path)
+    monkeypatch.setattr(evaluate, "run_tool", lambda args: {"scored": True})
+    evaluate.main(["tool", "--out", out])
+    assert json.loads((tmp_path / "tool.json").read_text(encoding="utf-8")) == {"scored": True}
+
+
+def test_preflight_itself_does_not_need_a_previous_preflight(tmp_path, monkeypatch):
+    monkeypatch.setattr(evaluate, "run_preflight", lambda args: {"checked": []})
+    evaluate.main(["preflight", "--out", str(tmp_path / "preflight.json")])
+    assert (tmp_path / "preflight.json").exists()
+
+
+def test_a_failed_close_removes_the_temporary_file(tmp_path, monkeypatch):
+    out = tmp_path / "tool.json"
+    out.write_text('{"previous": true}', encoding="utf-8")
+    real = evaluate.os.fdopen
+
+    class Full:
+        def __init__(self, file):
+            self.file = file
+
+        def __enter__(self):
+            return self.file
+
+        def __exit__(self, *exc):
+            self.file.close()
+            raise OSError(28, "No space left on device")
+
+    monkeypatch.setattr(evaluate.os, "fdopen", lambda *a, **k: Full(real(*a, **k)))
+    with pytest.raises(OSError):
+        evaluate.save({"new": True}, out)
+    assert out.read_text(encoding="utf-8") == '{"previous": true}'
+    assert [p.name for p in tmp_path.iterdir()] == ["tool.json"]
+
+
+def test_check_runs_requires_and_compares_the_recorded_scores(monkeypatch):
+    record = {
+        "task": "document",
+        "pushed_to": "org/model",
+        "model_commit": "c" * 40,
+        "metrics": {"eval_accuracy": 0.9, "eval_NONE": {"f1": 1.0}},
+    }
+    with pytest.raises(evaluate.Stop, match="no recorded EXAM_CONTENT, CONFIDENTIAL_INTERNAL"):
+        evaluate.check_runs([record], None)
+    scores = {"accuracy": 0.9, "NONE": {"f1": 1.0}, "EXAM_CONTENT": {"f1": 0.5},
+              "CONFIDENTIAL_INTERNAL": {"f1": 0.7}, "macro_f1": 0.7333}  # fmt: skip
+    record["metrics"] |= {
+        "eval_EXAM_CONTENT": {"f1": 0.5},
+        "eval_CONFIDENTIAL_INTERNAL": {"f1": 0.7},
+    }
+    record["metrics"]["eval_loss"] = 0.123  # not compared
+    monkeypatch.setattr(evaluate, "_rows", lambda *a, **k: [])
+    monkeypatch.setattr(evaluate, "load_run", lambda record, token: (None, None))
+    monkeypatch.setattr(evaluate, "score_run", lambda *a: scores)
+    evaluate.check_runs([record], None)
+    scores["EXAM_CONTENT"] = {"f1": 0.0}
+    with pytest.raises(evaluate.Stop, match="gives EXAM_CONTENT"):
+        evaluate.check_runs([record], None)

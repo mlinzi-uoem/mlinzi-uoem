@@ -14,10 +14,13 @@ Run ``preflight`` first: it makes every check the three parts make, without
 opening a test set, so a problem with any part shows before any part is
 scored. It checks free disk space, that the models exist at their commits,
 that the hand-written set is still private, that Presidio is installed, and
-that rescoring each of the 20 runs on the validation set reproduces every
-score recorded when it was trained. Each part repeats its own checks. A part
-refuses to replace a saved result unless given ``--overwrite``, and a result
-is saved in one step, so a failed write never leaves a partial file.
+that rescoring each of the 20 runs on the validation set reproduces the
+classification scores recorded when it was trained. Each part repeats its
+own checks. The scoring
+parts refuse to start unless preflight passed on the same commit and saved its
+file in the same folder. A part refuses to replace a saved result unless given
+``--overwrite``, and a result is saved in one step, so a failed write never
+leaves a partial file.
 
 The hand-written set is private, so no result file holds a message or a
 detail: mistakes are listed by example id only. A failure is reported by its
@@ -366,22 +369,50 @@ def score_run(model, tokenizer, task: str, rows: list[dict]) -> dict:
     }
 
 
+#: The validation scores train.py recorded for each task, which rescoring must
+#: reproduce exactly. They are the classification scores; the loss is left out,
+#: since it depends on more than the predictions.
+VALIDATION_SCORES = {
+    "tokens": (
+        "detail_precision",
+        "detail_recall",
+        "detail_f1",
+        "token_precision",
+        "token_recall",
+        "token_f1",
+    ),
+    "document": ("accuracy", "NONE", "EXAM_CONTENT", "CONFIDENTIAL_INTERNAL"),
+}
+
+
 def check_runs(records: list[dict], token: str | None) -> None:
-    """Rescore every run on the validation set and stop unless every score
-    recorded in training comes out the same. Prediction uses the Trainer, as
-    in training, so this checks the setup (libraries, GPU, models) matches.
-    Models are loaded one at a time: 20 would not fit in memory."""
+    """Rescore every run on the validation set and stop unless each
+    classification score recorded in training (VALIDATION_SCORES) comes out
+    the same. Prediction uses the Trainer, as in training, so this checks the
+    setup (libraries, GPU, models) matches. Models are loaded one at a time:
+    20 would not fit in memory."""
+    for record in records:
+        missing = [
+            key
+            for key in VALIDATION_SCORES[record["task"]]
+            if f"eval_{key}" not in record.get("metrics", {})
+        ]
+        if missing:
+            raise Stop(
+                f"The record for {record['pushed_to']} at {record['model_commit'][:7]} "
+                f"has no recorded {', '.join(missing)}."
+            )
     validation = _rows(DATASET, DATASET_COMMIT, VALIDATION_FILE, token)
     for record in records:
         tokenizer, model = load_run(record, token)
         again = score_run(model, tokenizer, record["task"], validation)
         del model
-        recorded = {k[len("eval_") :]: v for k, v in record["metrics"].items()}
-        for key, value in again.items():
-            if key in recorded and recorded[key] != value:
+        for key in VALIDATION_SCORES[record["task"]]:
+            recorded = record["metrics"][f"eval_{key}"]
+            if again[key] != recorded:
                 raise Stop(
                     f"Rescoring {record['pushed_to']} at {record['model_commit'][:7]} on the "
-                    f"validation set gives {key} {value}, but {recorded[key]} was recorded."
+                    f"validation set gives {key} {again[key]}, but {recorded} was recorded."
                 )
 
 
@@ -421,7 +452,7 @@ def run_runs(args: argparse.Namespace) -> dict:
             }
     return {
         "note": "raw predictions of every recorded run, without the decision threshold; "
-        "each run first reproduced every score recorded on the validation set",
+        "each run first reproduced its recorded validation classification scores",
         **_header(test_sets),
         "summary": summary,
         "runs": runs,
@@ -464,7 +495,7 @@ def run_preflight(args: argparse.Namespace) -> dict:
             "the v1.0 tag and the hand-written set's privacy",
             "the chosen models and all 20 runs at their commits",
             "Presidio and its English model",
-            "every run reproduces its recorded validation scores",
+            "every run reproduces its recorded validation classification scores",
         ],
         "free_disk_gb": round(free_gb),
         "code_commit": _commit(),
@@ -503,6 +534,16 @@ def run_baselines(args: argparse.Namespace) -> dict:
     }
 
 
+def require_preflight(out_dir: Path) -> None:
+    """The scoring parts run only after preflight passed on this same code, so
+    the checks cannot be skipped by running cells out of order."""
+    path = out_dir / "preflight.json"
+    if not path.exists():
+        raise Stop(f"Run preflight first: {path} is missing.")
+    if json.loads(path.read_text(encoding="utf-8")).get("code_commit") != _commit():
+        raise Stop(f"{path} is from other code. Run preflight again on this commit.")
+
+
 PARTS = {
     "preflight": "every check the other parts make, without opening a test set",
     "tool": "the chosen models with the threshold and rules, on both test sets",
@@ -513,22 +554,17 @@ PARTS = {
 
 def save(result: dict, out: Path) -> None:
     """Write to a temporary file next to ``out``, then move it into place in
-    one step, so a failed write never leaves a partial or truncated result."""
+    one step, so a failed write never leaves a partial or truncated result.
+    The temporary file is removed if anything fails, closing it included."""
     import tempfile
 
-    out.parent.mkdir(parents=True, exist_ok=True)
     data = json.dumps(result, indent=2, ensure_ascii=False) + "\n"
-    with tempfile.NamedTemporaryFile(
-        "w", encoding="utf-8", dir=out.parent, prefix=f".{out.name}.", delete=False
-    ) as file:
-        temporary = Path(file.name)
-        try:
-            file.write(data)
-        except BaseException:
-            file.close()
-            temporary.unlink(missing_ok=True)
-            raise
+    out.parent.mkdir(parents=True, exist_ok=True)
+    handle, name = tempfile.mkstemp(dir=out.parent, prefix=f".{out.name}.")
+    temporary = Path(name)
     try:
+        with os.fdopen(handle, "w", encoding="utf-8") as file:
+            file.write(data)
         os.replace(temporary, out)
     except BaseException:
         temporary.unlink(missing_ok=True)
@@ -557,6 +593,8 @@ def main(argv: list[str] | None = None) -> None:
         "baselines": run_baselines,
     }[args.command]
     try:
+        if args.command != "preflight":
+            require_preflight(args.out.parent)
         save(run(args), args.out)
     except Stop as stop:
         raise SystemExit(str(stop)) from None
