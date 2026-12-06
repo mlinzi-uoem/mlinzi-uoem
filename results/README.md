@@ -1,13 +1,13 @@
 # Results
 
-Each file records one evaluation run with the dataset version, the code commit and the date, so results can be reproduced. The code commits in the files were recorded before the repository's history was rewritten for publication; [commit-map.md](commit-map.md) gives the matching commit in this repository for each. The commits named on this page are already the matching ones.
+Each file records one evaluation run with the dataset version, the code commit and the date, so results can be reproduced. The code commits in the files were recorded before the repository's history was rewritten for publication; [commit-map.md](commit-map.md) gives the matching commit in this repository for each. The code commits named on this page are already the matching ones; dataset commits refer to the Hugging Face Hub and are unchanged.
 
 ## Final evaluation on both test sets (`final/`)
 
 `notebooks/04-final-evaluation.ipynb` at commit `3dc9482` ran the final evaluation once, by the rules fixed in `docs/model-choice.md` before either test set was opened, on a Tesla T4:
 
 - **v1.0 test set**: the 134 examples of dataset `v1.0` (commit `f35d26b`) kept aside from training and threshold tuning. Generated like the training data, with templates not used in training; some are reworded versions of other test examples.
-- **Hand-written test set**: 120 human-written synthetic messages, written by a person without AI tools, with made-up names and details rather than real records ([collection protocol](https://github.com/mlinzi-uoem/mlinzi-uoem/issues/12)), in `mlinzi-uoem/mlinzi-test-handwritten` (commit `7b2405d`, private): 55 English, 45 Kiswahili and 20 mixed; 40 Allow, 50 Redact and 30 Block (12 exam, 18 confidential); 132 labeled detail occurrences (a detail that appears twice counts twice).
+- **Hand-written test set**: 120 human-written synthetic messages, written by hand without templates or AI tools, with made-up names and details rather than real records, and kept unseen until the final evaluation, in `mlinzi-uoem/mlinzi-test-handwritten` (commit `7b2405d`, private): 55 English, 45 Kiswahili and 20 mixed; 40 Allow, 50 Redact and 30 Block (12 exam, 18 confidential); 132 labeled detail occurrences (a detail that appears twice counts twice).
 
 Before either test set was opened, `preflight.json` records that every check passed, including that all 20 recorded runs reproduced their recorded validation classification scores exactly in this setup. Mistakes are listed in `tool.json` by example ID only, since the hand-written set is private. Nothing here was used to change the models, the seed or the threshold.
 
