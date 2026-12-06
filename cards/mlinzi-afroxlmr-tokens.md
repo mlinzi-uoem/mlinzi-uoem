@@ -64,7 +64,7 @@ The validation scores were used to choose this run, so they are optimistic. The 
 - Trained only on synthetic text from templates about a Kenyan university. Real messages are more varied; on the hand-written test set, detail F1 fell from 0.904 to 0.793.
 - The hand-written test set has 120 messages by one writer, so its results are uncertain.
 - It covers only the seven kinds of detail above. Names of other people in a message, such as a job candidate, may be missed or given the wrong kind.
-- Training and the scores below used at most 256 tokens of each text. MLINZI-UoEm blocks any text longer than 256 tokens instead of judging part of it. The pipeline example above does not apply that limit, so check the length yourself if you use the model on its own.
+- Training and the scores reported here used at most 256 tokens of each text. MLINZI-UoEm blocks any text longer than 256 tokens instead of judging part of it. The pipeline example above does not apply that limit, so check the length yourself if you use the model on its own.
 - Names from communities and spellings that the templates did not include may be found less reliably. This was not measured.
 - It is a research prototype. It has not been tested on real university records and should not be relied on to protect real data without further testing and human review.
 
@@ -72,8 +72,10 @@ The validation scores were used to choose this run, so they are optimistic. The 
 
 Apache License 2.0.
 
-The base model, [AfroXLMR-base](https://huggingface.co/Davlan/afro-xlmr-base), is declared under the MIT license on its Hugging Face page, which gives no separate copyright line; it was released by Jesujoba O. Alabi, David Ifeoluwa Adelani, Marius Mosbach and Dietrich Klakow. Its MIT permission notice:
+The base model, [AfroXLMR-base](https://huggingface.co/Davlan/afro-xlmr-base), by Jesujoba O. Alabi, David Ifeoluwa Adelani, Marius Mosbach and Dietrich Klakow, is released under the MIT license of its project, [afro-maft](https://github.com/uds-lsv/afro-maft):
 
+> Copyright (c) 2022 Saarland University Spoken Language Systems Group
+>
 > Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
 >
 > The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.

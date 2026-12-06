@@ -17,4 +17,4 @@ hf upload mlinzi-uoem/mlinzi-data cards/mlinzi-data.md README.md --repo-type dat
 
 Uploading a card adds a commit to `main`. It does not change the model files on the `seed-*` branches, or the commits that the results and `docs/model-choice.md` refer to.
 
-The model cards carry the MIT permission notice of their base models, as the MIT license asks, since the base models' Hugging Face repositories have no separate license file.
+The model cards carry the MIT copyright and permission notices of their base models, as the MIT license asks, since the base models' Hugging Face repositories have no separate license file: AfroXLMR-base's from its project, afro-maft, and XLM-R-base's from fairseq, where it was first released.

@@ -41,8 +41,10 @@ The limitations of [mlinzi-afroxlmr-document](https://huggingface.co/mlinzi-uoem
 
 Apache License 2.0.
 
-The base model, [XLM-R-base](https://huggingface.co/FacebookAI/xlm-roberta-base), is declared under the MIT license on its Hugging Face page, which gives no separate copyright line; it was released by Facebook AI (Conneau et al., 2020). Its MIT permission notice:
+The base model, [XLM-R-base](https://huggingface.co/FacebookAI/xlm-roberta-base), by Facebook AI (Conneau et al., 2020), was first released in [fairseq](https://github.com/facebookresearch/fairseq) under its MIT license:
 
+> Copyright (c) Facebook, Inc. and its affiliates.
+>
 > Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
 >
 > The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
