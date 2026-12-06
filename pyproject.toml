@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "mlinzi"
-version = "0.1.0"
+version = "1.0.0"
 description = "Detects sensitive university information in English and Kiswahili text before it reaches external AI tools."
 readme = "README.md"
 requires-python = ">=3.14"

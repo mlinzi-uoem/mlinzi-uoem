@@ -32,7 +32,7 @@ Thank you for contributing. These rules protect privacy and keep changes easy to
 
 - Follow [docs/labeling-guide.md](docs/labeling-guide.md) and [docs/decision-rules.md](docs/decision-rules.md).
 - Every example is reviewed by another team member before it is added to a dataset version.
-- Do not look at or train on the hand-written test set. It is used only once, for the final evaluation.
+- The hand-written test set is private and is never used for training or tuning. It was used once, for the v1.0 final evaluation; a later version needs a new one.
 
 ## Experiments
 
